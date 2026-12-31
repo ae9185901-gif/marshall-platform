@@ -10,7 +10,7 @@
   <style>
     :root {
       --bg: #f8fafc; --card: #ffffff; --card-2: #f1f5f9; --text: #0f172a;
-      --muted: #475569; --accent: #d97706; --ok: #059669; --err: #dc2626;
+      --muted: #475569; --accent: #d97706; --novel: #1d4ed8; --ok: #059669; --err: #dc2626;
       --border: #e2e8f0;
     }
     * { box-sizing: border-box; }
@@ -54,14 +54,20 @@
       display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: 0.8rem;
       background: rgba(217, 119, 6, 0.12); color: #b45309; font-weight: 700;
     }
+    .badge.novel { background: rgba(29, 78, 216, 0.12); color: var(--novel); }
     .badge.ok { background: rgba(5, 150, 105, 0.14); color: #047857; }
     .badge.err { background: rgba(220, 38, 38, 0.14); color: #b91c1c; }
     .hidden { display: none !important; }
     .q-box { background: var(--card-2); border: 1px solid var(--border); border-radius: 12px; padding: 14px; margin-bottom: 12px; }
+    .section-heading {
+      margin: 14px 0 8px; padding-bottom: 6px; border-bottom: 2px solid var(--border);
+      font-size: 1rem; color: var(--text); display: flex; justify-content: space-between; align-items: center;
+    }
     .unit-card {
       background: #ffffff; border: 1px solid var(--border); border-right: 4px solid var(--accent);
-      border-radius: 12px; padding: 12px 14px; margin-bottom: 12px;
+      border-radius: 12px; padding: 12px 14px; margin-bottom: 10px;
     }
+    .unit-card.novel-card { border-right-color: var(--novel); }
     .unit-header { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; }
     .file-row {
       display: flex; justify-content: space-between; align-items: center; gap: 10px;
@@ -130,9 +136,11 @@
           <div class="card"><h3>الامتحانات المتاحة</h3><div id="student-exams">جاري التحميل...</div></div>
           <div class="card">
             <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:10px;">
-              <h3 style="margin:0;">الماتريال والملخصات (حسب Unit)</h3>
-              <select id="student-unit-filter" style="max-width:180px;" onchange="renderStudentMaterials()">
-                <option value="ALL">كل الـ Units</option>
+              <h3 style="margin:0;">الماتريال والملخصات</h3>
+              <select id="student-unit-filter" style="max-width:230px;" onchange="renderStudentMaterials()">
+                <option value="ALL">الكل (Units + Novel)</option>
+                <option value="UNITS_ONLY">Units فقط (1 - 10)</option>
+                <option value="NOVEL_ONLY">The Novel فقط (Ch 1 - 10)</option>
               </select>
             </div>
             <div id="student-materials">جاري التحميل...</div>
@@ -200,25 +208,16 @@
         </div>
 
         <div id="tab-add-material" class="card hidden">
-          <h3>إضافة ماتريال للطالب (داخل Unit)</h3>
+          <h3>إضافة ماتريال للطالب (تحديد القسم والوحدة)</h3>
           <div class="row">
             <div><label>العنوان / اسم الملف</label><input id="mat-title" placeholder="مثال: Unit 1 Vocabulary Summary" /></div>
             <div><label>الصف الدراسي</label><select id="mat-grade" class="grade-select"></select></div>
             <div>
-              <label>الوحدة (Unit)</label>
-              <input id="mat-unit" list="unit-suggestions" value="Unit 1" placeholder="مثال: Unit 1" />
+              <label>تحديد القسم / الوحدة (Unit 1–10 أو Novel Ch 1–10)</label>
+              <select id="mat-unit" class="unit-select"></select>
             </div>
             <div><label>رابط الملف (Google Drive / PDF / YouTube)</label><input id="mat-url" class="ltr" /></div>
           </div>
-          <datalist id="unit-suggestions">
-            <option value="Unit 1">
-            <option value="Unit 2">
-            <option value="Unit 3">
-            <option value="Unit 4">
-            <option value="Unit 5">
-            <option value="Unit 6">
-            <option value="Revision">
-          </datalist>
           <button class="ok" onclick="saveMaterial()">حفظ الماتريال</button>
         </div>
 
@@ -244,7 +243,7 @@
             <div class="row">
               <div><label>المسمى / العنوان</label><input id="edit-mat-title" /></div>
               <div><label>الصف الدراسي</label><select id="edit-mat-grade" class="grade-select"></select></div>
-              <div><label>الوحدة (Unit)</label><input id="edit-mat-unit" list="unit-suggestions" /></div>
+              <div><label>تحديد القسم / الوحدة</label><select id="edit-mat-unit" class="unit-select"></select></div>
               <div><label>الرابط</label><input id="edit-mat-url" class="ltr" /></div>
             </div>
             <div style="display:flex; gap:8px; flex-wrap:wrap;">
@@ -254,7 +253,7 @@
           </div>
           <div class="grid">
             <div><h4>الامتحانات</h4><div id="manage-exams"></div></div>
-            <div><h4>الماتريال (منظمة بالـ Unit)</h4><div id="manage-materials"></div></div>
+            <div><h4>الماتريال (منظمة: Units &amp; The Novel)</h4><div id="manage-materials"></div></div>
           </div>
         </div>
       </div>
@@ -278,6 +277,19 @@
       sel.innerHTML = GRADES.map(g => `<option value="${g}">${g}</option>`).join('');
     });
 
+    const UNIT_OPTIONS = [
+      ...Array.from({ length: 10 }, (_, i) => ({ value: `Unit ${i + 1}`, label: `Unit ${i + 1}`, group: 'Units' })),
+      { value: 'Revision', label: 'Revision / مراجعة عامة', group: 'Units' },
+      ...Array.from({ length: 10 }, (_, i) => ({ value: `Novel - Chapter ${i + 1}`, label: `The Novel - Chapter ${i + 1}`, group: 'Novel' }))
+    ];
+    document.querySelectorAll('.unit-select').forEach(sel => {
+      const unitsHtml = UNIT_OPTIONS.filter(u => u.group === 'Units')
+        .map(u => `<option value="${escapeAttr(u.value)}">${escapeHtml(u.label)}</option>`).join('');
+      const novelHtml = UNIT_OPTIONS.filter(u => u.group === 'Novel')
+        .map(u => `<option value="${escapeAttr(u.value)}">${escapeHtml(u.label)}</option>`).join('');
+      sel.innerHTML = `<optgroup label="Units (1 - 10)">${unitsHtml}</optgroup><optgroup label="The Novel (Chapters 1 - 10)">${novelHtml}</optgroup>`;
+    });
+
     const firebaseConfig = {
       apiKey: "AIzaSyDc183khJWHcDDm02cAgz4NALniZtTyf_w",
       authDomain: "the-marshall-platform.firebaseapp.com",
@@ -296,26 +308,33 @@
     let builderQuestions = [], cachedResults = [], cachedMaterials = [], studentMaterials = [], currentExam = null, approvedStudent = null;
 
     function normalizePhone(p) { return String(p || '').replace(/\D/g, '').trim(); }
+    function isNovelUnit(u) { return /^novel\s*[-–—]?\s*ch(?:apter)?\s*\d+/i.test(String(u || '').trim()); }
     function normalizeUnit(u) {
       const clean = String(u || '').trim();
-      if (!clean) return 'General';
-      return /^unit\s*\d+/i.test(clean) ? clean.replace(/^unit\s*/i, 'Unit ') : clean;
+      if (!clean) return 'Unit 1';
+      const chMatch = clean.match(/(?:novel\s*[-–—]?\s*)?ch(?:apter)?\s*(\d+)/i);
+      if (chMatch) return `Novel - Chapter ${Number(chMatch[1])}`;
+      const uMatch = clean.match(/^unit\s*(\d+)/i);
+      if (uMatch) return `Unit ${Number(uMatch[1])}`;
+      return clean;
     }
-    function unitSortKey(u) {
+    function unitNumber(u) {
       const m = String(u || '').match(/(\d+)/);
-      return m ? [0, Number(m[1]), u] : [1, 999, u];
+      return m ? Number(m[1]) : 999;
     }
-    function groupByUnit(items) {
-      const map = new Map();
+    function groupItems(items) {
+      const unitMap = new Map(), novelMap = new Map();
       items.forEach(item => {
         const unit = normalizeUnit(item.unit);
-        if (!map.has(unit)) map.set(unit, []);
-        map.get(unit).push({ ...item, unit });
+        const target = isNovelUnit(unit) ? novelMap : unitMap;
+        if (!target.has(unit)) target.set(unit, []);
+        target.get(unit).push({ ...item, unit });
       });
-      return [...map.entries()].sort((a, b) => {
-        const ka = unitSortKey(a[0]), kb = unitSortKey(b[0]);
-        return ka[0] - kb[0] || ka[1] - kb[1] || String(ka[2]).localeCompare(String(kb[2]));
-      });
+      const sortEntries = entries => entries.sort((a, b) => unitNumber(a[0]) - unitNumber(b[0]) || String(a[0]).localeCompare(String(b[0])));
+      return {
+        units: sortEntries([...unitMap.entries()]),
+        novel: sortEntries([...novelMap.entries()])
+      };
     }
 
     function isTeacherMode() {
@@ -422,33 +441,59 @@
       } catch { toast('تعذر التحقق من الحالة.'); }
     }
 
-    function renderStudentMaterials() {
-      const matsEl = document.getElementById('student-materials');
-      const filterSel = document.getElementById('student-unit-filter');
-      const groups = groupByUnit(studentMaterials);
-      const currentFilter = filterSel.value || 'ALL';
-      filterSel.innerHTML = `<option value="ALL">كل الـ Units</option>` + groups.map(([u]) => `<option value="${escapeAttr(u)}">${escapeHtml(u)}</option>`).join('');
-      filterSel.value = groups.some(([u]) => u === currentFilter) ? currentFilter : 'ALL';
-
-      const visibleGroups = filterSel.value === 'ALL' ? groups : groups.filter(([u]) => u === filterSel.value);
-      if (!visibleGroups.length) {
-        matsEl.innerHTML = '<p style="color:var(--muted)">لا توجد ماتريال مضافة لهذا الصف حالياً.</p>';
-        return;
-      }
-      matsEl.innerHTML = visibleGroups.map(([unit, files]) => `
-        <div class="unit-card">
+    function renderGroupCards(entries, isNovel) {
+      return entries.map(([unit, files]) => `
+        <div class="unit-card ${isNovel ? 'novel-card' : ''}">
           <div class="unit-header">
-            <span class="badge">${escapeHtml(unit)}</span>
+            <span class="badge ${isNovel ? 'novel' : ''}">${escapeHtml(unit)}</span>
             <span style="color:var(--muted); font-size:0.82rem;">${files.length} ملف</span>
           </div>
           ${files.map(d => `
             <div class="file-row">
               <strong>${escapeHtml(d.title)}</strong>
-              <a href="${escapeAttr(d.url)}" target="_blank" rel="noopener" style="color:var(--accent); font-weight:700; white-space:nowrap;">فتح الملف</a>
+              <a href="${escapeAttr(d.url)}" target="_blank" rel="noopener" style="color:${isNovel ? 'var(--novel)' : 'var(--accent)'}; font-weight:700; white-space:nowrap;">فتح الملف</a>
             </div>
           `).join('')}
         </div>
       `).join('');
+    }
+
+    function renderStudentMaterials() {
+      const matsEl = document.getElementById('student-materials');
+      const filterSel = document.getElementById('student-unit-filter');
+      const { units, novel } = groupItems(studentMaterials);
+      const currentFilter = filterSel.value || 'ALL';
+
+      const specificOpts = [
+        ...units.map(([u]) => `<option value="EXACT:${escapeAttr(u)}">${escapeHtml(u)}</option>`),
+        ...novel.map(([u]) => `<option value="EXACT:${escapeAttr(u)}">${escapeHtml(u)}</option>`)
+      ].join('');
+      filterSel.innerHTML = `
+        <option value="ALL">الكل (Units + Novel)</option>
+        <option value="UNITS_ONLY">Units فقط (1 - 10)</option>
+        <option value="NOVEL_ONLY">The Novel فقط (Ch 1 - 10)</option>
+        ${specificOpts}
+      `;
+      const validValues = ['ALL', 'UNITS_ONLY', 'NOVEL_ONLY', ...units.map(([u]) => `EXACT:${u}`), ...novel.map(([u]) => `EXACT:${u}`)];
+      filterSel.value = validValues.includes(currentFilter) ? currentFilter : 'ALL';
+
+      let showUnits = units, showNovel = novel;
+      if (filterSel.value === 'UNITS_ONLY') showNovel = [];
+      else if (filterSel.value === 'NOVEL_ONLY') showUnits = [];
+      else if (filterSel.value.startsWith('EXACT:')) {
+        const target = filterSel.value.slice(6);
+        showUnits = units.filter(([u]) => u === target);
+        showNovel = novel.filter(([u]) => u === target);
+      }
+
+      if (!showUnits.length && !showNovel.length) {
+        matsEl.innerHTML = '<p style="color:var(--muted)">لا توجد ماتريال مضافة لهذا الصف حالياً.</p>';
+        return;
+      }
+      let html = '';
+      if (showUnits.length) html += `<div class="section-heading"><span>Units (1 - 10)</span><span class="badge">${showUnits.length}</span></div>` + renderGroupCards(showUnits, false);
+      if (showNovel.length) html += `<div class="section-heading"><span>The Novel (Chapters 1 - 10)</span><span class="badge novel">${showNovel.length}</span></div>` + renderGroupCards(showNovel, true);
+      matsEl.innerHTML = html;
     }
 
     async function loadStudentContent() {
@@ -664,15 +709,10 @@
       await db.collection('submissions').doc(id).update(patch); toast('تم حفظ الدرجة.'); loadResults();
     }
 
-    async function loadManageLists() {
-      const [eSnap, mSnap] = await Promise.all([db.collection('exams').get(), db.collection('materials').get()]);
-      cachedMaterials = mSnap.docs.map(d => ({ id: d.id, ...d.data() }));
-      document.getElementById('manage-exams').innerHTML = eSnap.docs.map(d => `<div class="q-box" style="display:flex;justify-content:space-between;align-items:center;gap:8px;"><span>${escapeHtml(d.data().title)} (${escapeHtml(d.data().grade)})</span><button class="danger" onclick="deleteDoc('exams','${d.id}')">حذف</button></div>`).join('') || '<p style="color:var(--muted)">لا يوجد</p>';
-
-      const groups = groupByUnit(cachedMaterials);
-      document.getElementById('manage-materials').innerHTML = groups.length ? groups.map(([unit, files]) => `
-        <div class="unit-card">
-          <div class="unit-header"><span class="badge">${escapeHtml(unit)}</span><span style="color:var(--muted);font-size:0.82rem;">${files.length} ملف</span></div>
+    function renderManageGroup(entries, isNovel) {
+      return entries.map(([unit, files]) => `
+        <div class="unit-card ${isNovel ? 'novel-card' : ''}">
+          <div class="unit-header"><span class="badge ${isNovel ? 'novel' : ''}">${escapeHtml(unit)}</span><span style="color:var(--muted);font-size:0.82rem;">${files.length} ملف</span></div>
           ${files.map(d => `
             <div class="file-row" style="flex-wrap:wrap;">
               <div><strong>${escapeHtml(d.title)}</strong><div style="color:var(--muted);font-size:0.82rem;">${escapeHtml(d.grade)}</div></div>
@@ -683,7 +723,19 @@
             </div>
           `).join('')}
         </div>
-      `).join('') : '<p style="color:var(--muted)">لا يوجد</p>';
+      `).join('');
+    }
+
+    async function loadManageLists() {
+      const [eSnap, mSnap] = await Promise.all([db.collection('exams').get(), db.collection('materials').get()]);
+      cachedMaterials = mSnap.docs.map(d => ({ id: d.id, ...d.data() }));
+      document.getElementById('manage-exams').innerHTML = eSnap.docs.map(d => `<div class="q-box" style="display:flex;justify-content:space-between;align-items:center;gap:8px;"><span>${escapeHtml(d.data().title)} (${escapeHtml(d.data().grade)})</span><button class="danger" onclick="deleteDoc('exams','${d.id}')">حذف</button></div>`).join('') || '<p style="color:var(--muted)">لا يوجد</p>';
+
+      const { units, novel } = groupItems(cachedMaterials);
+      let html = '';
+      if (units.length) html += `<div class="section-heading"><span>Units (1 - 10)</span></div>` + renderManageGroup(units, false);
+      if (novel.length) html += `<div class="section-heading"><span>The Novel (Chapters 1 - 10)</span></div>` + renderManageGroup(novel, true);
+      document.getElementById('manage-materials').innerHTML = html || '<p style="color:var(--muted)">لا يوجد</p>';
     }
 
     function openEditMaterial(id) {
