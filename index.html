@@ -21,7 +21,7 @@
       --emerald: #059669;
       --rose: #dc2626;
       --border: #e2e8f0;
-      --shadow: 0 12px 32px rgba(15, 41, 74, 0.08);
+      --shadow: 0 14px 36px rgba(15, 41, 74, 0.09);
     }
     * { box-sizing: border-box; }
     body {
@@ -29,60 +29,111 @@
       font-family: 'Tajawal', sans-serif;
       color: var(--ink);
       min-height: 100vh;
+      overflow-x: hidden;
       background:
-        radial-gradient(circle at 10% 0%, rgba(217, 119, 6, 0.14), transparent 36%),
-        radial-gradient(circle at 92% 8%, rgba(29, 78, 216, 0.14), transparent 38%),
-        linear-gradient(180deg, #eef3fa 0%, var(--bg) 55%, #f8fafc 100%);
+        radial-gradient(circle at 8% 0%, rgba(217, 119, 6, 0.16), transparent 36%),
+        radial-gradient(circle at 92% 6%, rgba(29, 78, 216, 0.16), transparent 40%),
+        linear-gradient(180deg, #edf2fa 0%, var(--bg) 55%, #f8fafc 100%);
     }
-    .container { max-width: 1160px; margin: 0 auto; padding: 22px; }
+    .container { max-width: 1180px; margin: 0 auto; padding: 22px; position: relative; z-index: 2; }
 
+    /* Confetti Overlay */
+    #confetti-layer {
+      position: fixed; inset: 0; pointer-events: none; z-index: 950; overflow: hidden;
+    }
+    .confetti-piece {
+      position: absolute; top: -24px; width: 10px; height: 18px; border-radius: 3px;
+      opacity: 0.95; animation: confettiFall var(--dur, 3.4s) cubic-bezier(0.22, 0.61, 0.36, 1) forwards;
+    }
+    @keyframes confettiFall {
+      0% { transform: translate3d(0, -10px, 0) rotate(0deg); opacity: 1; }
+      75% { opacity: 1; }
+      100% { transform: translate3d(var(--drift, 40px), 106vh, 0) rotate(var(--spin, 620deg)); opacity: 0; }
+    }
+
+    /* Header & Logo */
     header {
       display: flex; flex-wrap: wrap; gap: 14px; align-items: center; justify-content: space-between;
-      background: linear-gradient(135deg, var(--navy) 0%, #163b69 60%, #1e40af 100%);
-      color: #ffffff; border-radius: 22px; padding: 18px 24px; margin-bottom: 22px;
-      box-shadow: 0 16px 36px rgba(15, 41, 74, 0.22); position: relative; overflow: hidden;
+      background: linear-gradient(135deg, var(--navy) 0%, #163b69 58%, #1e40af 100%);
+      color: #ffffff; border-radius: 24px; padding: 18px 24px; margin-bottom: 22px;
+      box-shadow: 0 18px 40px rgba(15, 41, 74, 0.24); position: relative; overflow: hidden;
     }
     header::after {
-      content: ""; position: absolute; left: -60px; top: -60px; width: 200px; height: 200px;
-      background: radial-gradient(circle, rgba(245, 158, 11, 0.28), transparent 70%); pointer-events: none;
+      content: ""; position: absolute; left: -60px; top: -60px; width: 220px; height: 220px;
+      background: radial-gradient(circle, rgba(251, 191, 36, 0.3), transparent 70%); pointer-events: none;
     }
     .brand { display: flex; align-items: center; gap: 14px; z-index: 1; }
     .logo-slot {
-      width: 68px; height: 68px; border-radius: 18px;
-      background: #ffffff;
-      display: grid; place-items: center; font-weight: 900; font-size: 1.65rem; color: #0f172a;
-      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.25); border: 2px solid #fbbf24;
-      overflow: hidden; flex-shrink: 0;
+      width: 74px; height: 74px; border-radius: 20px; background: #ffffff;
+      display: grid; place-items: center; border: 2px solid #fbbf24;
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.25); overflow: hidden; flex-shrink: 0;
+      position: relative;
     }
-    .logo-slot img { width: 100%; height: 100%; object-fit: contain; padding: 3px; background: #ffffff; }
-    .brand h1 { margin: 0; font-size: 1.65rem; font-weight: 900; letter-spacing: 0.3px; color: #fde68a; }
-    .brand p { margin: 2px 0 0; color: rgba(255, 255, 255, 0.88); font-size: 0.95rem; }
+    .logo-slot img { width: 100%; height: 100%; object-fit: contain; padding: 3px; position: relative; z-index: 2; background: #ffffff; }
+    .logo-fallback { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1; }
+    .brand h1 { margin: 0; font-size: 1.7rem; font-weight: 900; color: #fde68a; }
+    .brand p { margin: 2px 0 0; color: rgba(255, 255, 255, 0.9); font-size: 0.95rem; }
     .nav, .tabs { display: flex; gap: 8px; flex-wrap: wrap; z-index: 1; }
     .tabs { margin-bottom: 16px; }
 
+    /* Hero Banner + English Visual Art */
     .hero {
-      background: linear-gradient(120deg, #ffffff 0%, #fffbeb 52%, #eff6ff 100%);
-      border: 1px solid #dbeafe; border-radius: 22px; padding: 24px; margin-bottom: 20px;
-      box-shadow: var(--shadow); display: flex; flex-wrap: wrap; gap: 18px;
-      align-items: center; justify-content: space-between;
+      background: linear-gradient(125deg, #ffffff 0%, #fffbeb 48%, #eff6ff 100%);
+      border: 1px solid #dbeafe; border-radius: 24px; padding: 24px; margin-bottom: 20px;
+      box-shadow: var(--shadow); display: grid; grid-template-columns: 1.35fr 0.95fr; gap: 20px;
+      align-items: center;
     }
+    @media (max-width: 860px) { .hero { grid-template-columns: 1fr; } }
     .hero-tag {
-      display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px;
+      display: inline-flex; align-items: center; gap: 6px; padding: 5px 13px;
       border-radius: 999px; background: var(--gold-soft); color: #92400e;
-      font-weight: 800; font-size: 0.82rem; margin-bottom: 8px;
+      font-weight: 800; font-size: 0.84rem; margin-bottom: 8px;
     }
-    .hero h2 { margin: 0 0 6px; font-size: 1.45rem; color: var(--navy); font-weight: 900; }
-    .hero p { margin: 0; color: var(--muted); font-size: 0.98rem; max-width: 640px; }
-    .stats-strip { display: grid; grid-template-columns: repeat(3, minmax(110px, 1fr)); gap: 10px; }
+    .hero h2 { margin: 0 0 8px; font-size: 1.55rem; color: var(--navy); font-weight: 900; }
+    .hero p { margin: 0 0 14px; color: var(--muted); font-size: 0.98rem; }
+    .stats-strip { display: grid; grid-template-columns: repeat(3, minmax(100px, 1fr)); gap: 10px; }
     .stat-box {
       background: #ffffff; border: 1px solid var(--border); border-radius: 16px;
       padding: 12px 14px; text-align: center; box-shadow: 0 6px 16px rgba(15, 41, 74, 0.05);
     }
-    .stat-num { font-size: 1.35rem; font-weight: 900; color: var(--royal); }
+    .stat-num { font-size: 1.38rem; font-weight: 900; color: var(--royal); }
     .stat-box:first-child .stat-num { color: var(--emerald); }
     .stat-box:last-child .stat-num { color: var(--gold); }
-    .stat-lbl { font-size: 0.78rem; color: var(--muted); font-weight: 700; }
+    .stat-lbl { font-size: 0.8rem; color: var(--muted); font-weight: 700; }
 
+    .hero-art {
+      background: linear-gradient(145deg, #0f294a 0%, #1d4ed8 100%);
+      border-radius: 20px; padding: 16px; color: #fff; position: relative; overflow: hidden;
+      box-shadow: 0 14px 28px rgba(29, 78, 216, 0.22); min-height: 185px;
+      display: flex; flex-direction: column; justify-content: space-between;
+    }
+    .float-badge {
+      position: absolute; top: 12px; left: 12px; background: rgba(251, 191, 36, 0.22);
+      border: 1px solid rgba(253, 230, 138, 0.55); color: #fef08a;
+      padding: 4px 10px; border-radius: 999px; font-size: 0.78rem; font-weight: 800;
+      animation: bob 3.2s ease-in-out infinite;
+    }
+    .cap-anim { transform-origin: 180px 30px; animation: capFloat 4s ease-in-out infinite; }
+    .quill-anim { transform-origin: 285px 70px; animation: quillWrite 3.5s ease-in-out infinite; }
+    @keyframes bob {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-5px); }
+    }
+    @keyframes capFloat {
+      0%, 100% { transform: translateY(0) rotate(0deg); }
+      50% { transform: translateY(-6px) rotate(-2deg); }
+    }
+    @keyframes quillWrite {
+      0%, 100% { transform: rotate(0deg); }
+      50% { transform: rotate(7deg); }
+    }
+    .hero-art-svg { width: 100%; max-height: 138px; }
+    .hero-art-caption {
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+      font-size: 0.84rem; color: rgba(255,255,255,0.92); font-weight: 700;
+    }
+
+    /* Controls */
     button, select, input, textarea {
       font-family: 'Tajawal', sans-serif; border-radius: 12px;
       border: 1px solid var(--border); padding: 11px 14px; font-size: 0.95rem;
@@ -106,10 +157,10 @@
     .card {
       background: var(--card); border: 1px solid var(--border); border-radius: 20px;
       padding: 20px; margin-bottom: 18px; box-shadow: var(--shadow);
-      animation: fadeUp 0.35s ease both;
+      animation: fadeUp 0.4s ease both;
     }
     @keyframes fadeUp {
-      from { opacity: 0; transform: translateY(8px); }
+      from { opacity: 0; transform: translateY(10px); }
       to { opacity: 1; transform: translateY(0); }
     }
     .row { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; margin-bottom: 12px; }
@@ -168,16 +219,24 @@
       box-shadow: 0 12px 28px rgba(15, 23, 42, 0.28); font-weight: 700;
     }
     @media (prefers-reduced-motion: reduce) {
-      .card, button, .file-row { animation: none; transition: none; }
+      .card, button, .file-row, .confetti-piece, .float-badge, .cap-anim, .quill-anim { animation: none; transition: none; }
     }
   </style>
 </head>
 <body>
+  <div id="confetti-layer" aria-hidden="true"></div>
+
   <div class="container">
     <header>
       <div class="brand">
         <div class="logo-slot" id="brand-logo">
-          <img src="./logo.jpg" alt="The Marshall Logo" onerror="this.style.display='none'; this.parentElement.textContent='M';" />
+          <svg class="logo-fallback" viewBox="0 0 80 80" aria-hidden="true">
+            <circle cx="40" cy="40" r="35" fill="#fffbeb" stroke="#f59e0b" stroke-width="3"/>
+            <path d="M17 44 L40 31 L63 44 L40 57 Z" fill="#0f294a"/>
+            <path d="M27 50 V59 C27 64 53 64 53 59 V50" fill="none" stroke="#d97706" stroke-width="3.5" stroke-linecap="round"/>
+            <text x="40" y="25" text-anchor="middle" font-size="13" font-weight="900" fill="#b45309">M</text>
+          </svg>
+          <img src="./logo.jpg" alt="The Marshall Logo" onload="this.previousElementSibling.style.display='none'" onerror="this.remove()" />
         </div>
         <div>
           <h1>The Marshall</h1>
@@ -185,6 +244,7 @@
         </div>
       </div>
       <div class="nav">
+        <button class="secondary" onclick="launchConfetti(48)">🎉 زينة</button>
         <button id="btn-student-view" class="secondary hidden" onclick="switchView('student')">بوابة الطالب</button>
         <button id="btn-admin-view" class="hidden" onclick="switchView('admin')">لوحة المدرس</button>
       </div>
@@ -196,15 +256,51 @@
           <div class="hero-tag">✦ English Excellence Platform</div>
           <h2>أهلاً بك في منصة The Marshall</h2>
           <p>كل الوحدات (Units 1–10)، فصول القصة (The Novel Chapters 1–10)، والامتحانات التفاعلية في مكان واحد منظم ومعتمد.</p>
+          <div class="stats-strip">
+            <div class="stat-box"><div class="stat-num" id="stat-exams">0</div><div class="stat-lbl">امتحانات</div></div>
+            <div class="stat-box"><div class="stat-num" id="stat-units">0</div><div class="stat-lbl">ملفات Units</div></div>
+            <div class="stat-box"><div class="stat-num" id="stat-novel">0</div><div class="stat-lbl">ملفات Novel</div></div>
+          </div>
         </div>
-        <div class="stats-strip">
-          <div class="stat-box"><div class="stat-num" id="stat-exams">0</div><div class="stat-lbl">امتحانات</div></div>
-          <div class="stat-box"><div class="stat-num" id="stat-units">0</div><div class="stat-lbl">ملفات Units</div></div>
-          <div class="stat-box"><div class="stat-num" id="stat-novel">0</div><div class="stat-lbl">ملفات Novel</div></div>
+
+        <div class="hero-art">
+          <div class="float-badge">A+ Ready</div>
+          <svg class="hero-art-svg" viewBox="0 0 360 135" role="img" aria-label="English Literature and Graduation Illustration">
+            <defs>
+              <linearGradient id="goldGrad" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#fde047"/>
+                <stop offset="100%" stop-color="#f59e0b"/>
+              </linearGradient>
+            </defs>
+            <circle cx="305" cy="28" r="46" fill="rgba(255,255,255,0.08)"/>
+            <circle cx="55" cy="108" r="38" fill="rgba(251,191,36,0.14)"/>
+            <!-- Open Book -->
+            <path d="M74 102 Q127 86 180 105 Q233 86 286 102 L286 48 Q233 32 180 51 Q127 32 74 48 Z" fill="#ffffff"/>
+            <line x1="180" y1="51" x2="180" y2="105" stroke="#cbd5e1" stroke-width="2.5"/>
+            <line x1="94" y1="64" x2="160" y2="73" stroke="#94a3b8" stroke-width="2.5" stroke-linecap="round"/>
+            <line x1="94" y1="79" x2="154" y2="87" stroke="#94a3b8" stroke-width="2.5" stroke-linecap="round"/>
+            <line x1="200" y1="73" x2="266" y2="64" stroke="#94a3b8" stroke-width="2.5" stroke-linecap="round"/>
+            <line x1="206" y1="87" x2="266" y2="79" stroke="#94a3b8" stroke-width="2.5" stroke-linecap="round"/>
+            <!-- Animated Graduation Cap -->
+            <g class="cap-anim">
+              <polygon points="180,8 238,29 180,50 122,29" fill="url(#goldGrad)"/>
+              <path d="M238 29 V54" stroke="#fde047" stroke-width="3" stroke-linecap="round"/>
+              <circle cx="238" cy="57" r="4.5" fill="#fef08a"/>
+            </g>
+            <!-- Animated Quill -->
+            <g class="quill-anim">
+              <path d="M286 98 Q316 62 336 32 Q314 38 292 66 Z" fill="#fef08a"/>
+              <line x1="286" y1="98" x2="322" y2="52" stroke="#d97706" stroke-width="2"/>
+            </g>
+          </svg>
+          <div class="hero-art-caption">
+            <span>Grammar • Vocabulary • Novel</span>
+            <span style="color:#fde68a;">The Marshall</span>
+          </div>
         </div>
       </div>
 
-      <div id="student-gate" class="card" style="max-width:720px; margin:0 auto 18px;">
+      <div id="student-gate" class="card" style="max-width:740px; margin:0 auto 18px;">
         <div style="display:flex; align-items:center; gap:10px; margin-bottom:6px;">
           <span class="badge ok">بوابة الاعتماد</span>
           <h3 style="margin:0; color:var(--navy);">تسجيل دخول الطالب وطلب الموافقة</h3>
@@ -418,6 +514,24 @@
     const STUDENT_SESSION_KEY = 'marshall_approved_student_v1';
     let builderQuestions = [], cachedResults = [], cachedMaterials = [], studentMaterials = [], currentExam = null, approvedStudent = null;
 
+    function launchConfetti(count = 45) {
+      if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      const layer = document.getElementById('confetti-layer');
+      const colors = ['#f59e0b', '#fde047', '#1d4ed8', '#10b981', '#ec4899', '#38bdf8'];
+      for (let i = 0; i < count; i++) {
+        const piece = document.createElement('div');
+        piece.className = 'confetti-piece';
+        piece.style.left = (Math.random() * 100) + 'vw';
+        piece.style.background = colors[i % colors.length];
+        piece.style.setProperty('--dur', (2.4 + Math.random() * 1.9).toFixed(2) + 's');
+        piece.style.setProperty('--drift', ((Math.random() - 0.5) * 180).toFixed(0) + 'px');
+        piece.style.setProperty('--spin', (360 + Math.random() * 720).toFixed(0) + 'deg');
+        piece.style.animationDelay = (Math.random() * 0.45).toFixed(2) + 's';
+        layer.appendChild(piece);
+        setTimeout(() => piece.remove(), 4600);
+      }
+    }
+
     function normalizePhone(p) { return String(p || '').replace(/\D/g, '').trim(); }
     function isNovelUnit(u) { return /^novel\s*[-–—]?\s*ch(?:apter)?\s*\d+/i.test(String(u || '').trim()); }
     function normalizeUnit(u) {
@@ -485,12 +599,13 @@
       box.style.borderColor = type === 'ok' ? 'var(--emerald)' : type === 'err' ? 'var(--rose)' : 'var(--border)';
     }
 
-    function setApprovedStudentUI(student) {
+    function setApprovedStudentUI(student, celebrate = false) {
       approvedStudent = student;
       localStorage.setItem(STUDENT_SESSION_KEY, JSON.stringify(student));
       document.getElementById('student-gate').classList.add('hidden');
       document.getElementById('student-content-wrap').classList.remove('hidden');
       document.getElementById('active-student-label').textContent = `${student.fullName} — ${student.grade} (${student.phone})`;
+      if (celebrate) launchConfetti(55);
       loadStudentContent();
     }
 
@@ -515,7 +630,7 @@
         if (!phone) return;
         const snap = await db.collection('student_requests').where('phone', '==', phone).get();
         const match = snap.docs.map(d => ({ id: d.id, ...d.data() })).find(r => r.status === 'approved');
-        if (match) setApprovedStudentUI(match);
+        if (match) setApprovedStudentUI(match, false);
         else localStorage.removeItem(STUDENT_SESSION_KEY);
       } catch {}
     }
@@ -529,7 +644,7 @@
         const snap = await db.collection('student_requests').where('phone', '==', phone).get();
         const existing = snap.docs.map(d => ({ id: d.id, ...d.data() }))[0];
         if (existing) {
-          if (existing.status === 'approved') { setApprovedStudentUI(existing); return toast('حسابك مقبول بالفعل.'); }
+          if (existing.status === 'approved') { setApprovedStudentUI(existing, true); return toast('حسابك مقبول بالفعل.'); }
           if (existing.status === 'rejected') return setGateMessage('<span class="badge err">مرفوض</span> تم رفض هذا الطلب سابقاً. راجع المدرس.', 'err');
           return setGateMessage('<span class="badge">قيد المراجعة</span> طلبك مسجل بالفعل وينتظر موافقة المدرس.');
         }
@@ -546,7 +661,7 @@
         const snap = await db.collection('student_requests').where('phone', '==', phone).get();
         if (snap.empty) return setGateMessage('لا يوجد طلب مسجل بهذا الرقم. أرسل طلب تسجيل أولاً.', 'err');
         const record = snap.docs.map(d => ({ id: d.id, ...d.data() }))[0];
-        if (record.status === 'approved') { setApprovedStudentUI(record); toast('تمت الموافقة على حسابك.'); }
+        if (record.status === 'approved') { setApprovedStudentUI(record, true); toast('تمت الموافقة على حسابك.'); }
         else if (record.status === 'rejected') setGateMessage('<span class="badge err">مرفوض</span> تم رفض الطلب. تواصل مع المدرس.', 'err');
         else setGateMessage('<span class="badge">قيد المراجعة</span> طلبك ما زال بانتظار موافقة المدرس.');
       } catch { toast('تعذر التحقق من الحالة.'); }
@@ -672,6 +787,7 @@
         autoScore, mcqTotal, essayScore: 0, hasEssay, graded: !hasEssay, answers,
         createdAt: firebase.firestore.FieldValue.serverTimestamp()
       });
+      launchConfetti(45);
       document.getElementById('exam-runner').innerHTML = `<h3>تم تسليم الامتحان بنجاح</h3><p>درجة الاختياري: <strong>${autoScore} / ${mcqTotal}</strong></p>`;
       currentExam = null; toast('تم حفظ نتيجتك.');
     }
@@ -898,7 +1014,12 @@
     function escapeAttr(s) { return escapeHtml(s); }
 
     applyTeacherVisibility(null);
-    if (isTeacherMode()) switchView('admin'); else initStudentGate();
+    if (isTeacherMode()) {
+      switchView('admin');
+    } else {
+      initStudentGate();
+      launchConfetti(42);
+    }
   </script>
 </body>
 </html>
