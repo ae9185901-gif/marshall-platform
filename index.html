@@ -9,21 +9,21 @@
   <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
   <style>
     :root {
-      --bg: #0f172a; --card: #1e293b; --card-2: #0b1220; --text: #f8fafc;
-      --muted: #94a3b8; --accent: #f59e0b; --ok: #10b981; --err: #ef4444;
-      --border: rgba(148, 163, 184, 0.18);
+      --bg: #f8fafc; --card: #ffffff; --card-2: #f1f5f9; --text: #0f172a;
+      --muted: #475569; --accent: #d97706; --ok: #059669; --err: #dc2626;
+      --border: #e2e8f0;
     }
     * { box-sizing: border-box; }
     body {
       margin: 0; font-family: 'Tajawal', sans-serif;
-      background: radial-gradient(circle at top right, #1e293b, var(--bg) 55%);
+      background: linear-gradient(180deg, #ffffff 0%, var(--bg) 100%);
       color: var(--text); min-height: 100vh;
     }
     .container { max-width: 1120px; margin: 0 auto; padding: 20px; }
     header {
       display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between;
-      background: rgba(30, 41, 59, 0.85); backdrop-filter: blur(10px);
-      border: 1px solid var(--border); border-radius: 16px; padding: 16px 20px; margin-bottom: 20px;
+      background: var(--card); border: 1px solid var(--border); border-radius: 16px;
+      padding: 16px 20px; margin-bottom: 20px; box-shadow: 0 4px 16px rgba(15, 23, 42, 0.04);
     }
     .brand h1 { margin: 0; font-size: 1.5rem; color: var(--accent); }
     .brand p { margin: 2px 0 0; color: var(--muted); font-size: 0.95rem; }
@@ -34,25 +34,37 @@
       border: 1px solid var(--border); padding: 10px 14px; font-size: 0.95rem;
     }
     input, select, textarea { background: var(--card-2); color: var(--text); width: 100%; }
+    input:focus, select:focus, textarea:focus {
+      outline: 2px solid rgba(217, 119, 6, 0.25); border-color: var(--accent); background: #fff;
+    }
     textarea { min-height: 85px; resize: vertical; }
-    button { background: var(--accent); color: #0f172a; font-weight: 700; cursor: pointer; border: none; }
-    button.secondary { background: transparent; color: var(--text); border: 1px solid var(--border); }
+    button { background: var(--accent); color: #ffffff; font-weight: 700; cursor: pointer; border: none; }
+    button.secondary { background: #ffffff; color: var(--text); border: 1px solid var(--border); }
     button.danger { background: var(--err); color: #fff; }
-    button.ok { background: var(--ok); color: #06281e; }
+    button.ok { background: var(--ok); color: #ffffff; }
     .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 16px; }
-    .card { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 18px; margin-bottom: 16px; }
+    .card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 16px;
+      padding: 18px; margin-bottom: 16px; box-shadow: 0 4px 16px rgba(15, 23, 42, 0.04);
+    }
     .row { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin-bottom: 12px; }
-    label { display: block; font-size: 0.88rem; color: var(--muted); margin-bottom: 6px; }
+    label { display: block; font-size: 0.88rem; color: var(--muted); margin-bottom: 6px; font-weight: 500; }
     .ltr { direction: ltr; text-align: left; }
-    .badge { display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: 0.8rem; background: rgba(245, 158, 11, 0.16); color: var(--accent); font-weight: 700; }
+    .badge {
+      display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: 0.8rem;
+      background: rgba(217, 119, 6, 0.12); color: #b45309; font-weight: 700;
+    }
     .hidden { display: none !important; }
     .q-box { background: var(--card-2); border: 1px solid var(--border); border-radius: 12px; padding: 14px; margin-bottom: 12px; }
     .opt { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 8px; cursor: pointer; }
     .opt input { width: auto; }
     table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
     th, td { border-bottom: 1px solid var(--border); padding: 10px 8px; text-align: right; }
-    th { color: var(--accent); }
-    .toast { position: fixed; bottom: 20px; left: 20px; background: var(--card); border: 1px solid var(--accent); color: var(--text); padding: 12px 18px; border-radius: 12px; z-index: 999; }
+    th { color: #b45309; background: var(--card-2); }
+    .toast {
+      position: fixed; bottom: 20px; left: 20px; background: #0f172a; color: #ffffff;
+      border: 1px solid var(--accent); padding: 12px 18px; border-radius: 12px; z-index: 999;
+    }
   </style>
 </head>
 <body>
@@ -63,8 +75,8 @@
         <p>Dr. Ahmed Esmael — منصة الامتحانات والماتريال</p>
       </div>
       <div class="nav">
-        <button class="secondary" onclick="switchView('student')">بوابة الطالب</button>
-        <button onclick="switchView('admin')">لوحة المدرس</button>
+        <button id="btn-student-view" class="secondary hidden" onclick="switchView('student')">بوابة الطالب</button>
+        <button id="btn-admin-view" class="hidden" onclick="switchView('admin')">لوحة المدرس</button>
       </div>
     </header>
 
@@ -162,6 +174,19 @@
 
         <div id="tab-manage" class="card hidden">
           <h3>إدارة الامتحانات والماتريال</h3>
+          <div id="edit-material-box" class="q-box hidden" style="background:#fffbeb; border-color:#f59e0b; margin-bottom:14px;">
+            <h4 style="margin-top:0; color:#b45309;">تعديل الماتريال المرفوعة</h4>
+            <input type="hidden" id="edit-mat-id" />
+            <div class="row">
+              <div><label>المسمى / العنوان</label><input id="edit-mat-title" /></div>
+              <div><label>الصف الدراسي</label><select id="edit-mat-grade" class="grade-select"></select></div>
+              <div><label>الرابط</label><input id="edit-mat-url" class="ltr" /></div>
+            </div>
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+              <button class="ok" onclick="updateMaterial()">حفظ التعديل</button>
+              <button class="secondary" onclick="cancelEditMaterial()">إلغاء</button>
+            </div>
+          </div>
           <div class="grid">
             <div><h4>الامتحانات</h4><div id="manage-exams"></div></div>
             <div><h4>الماتريال</h4><div id="manage-materials"></div></div>
@@ -202,7 +227,21 @@
     const auth = firebase.auth();
     const db = firebase.firestore();
 
-    let builderQuestions = [], cachedResults = [], currentExam = null;
+    let builderQuestions = [], cachedResults = [], cachedMaterials = [], currentExam = null;
+
+    function isTeacherMode() {
+      const params = new URLSearchParams(window.location.search);
+      return params.get('teacher') === '1' || params.get('admin') === '1';
+    }
+
+    function applyTeacherVisibility(user) {
+      const teacherAllowed = isTeacherMode() || !!user;
+      document.getElementById('btn-admin-view').classList.toggle('hidden', !teacherAllowed);
+      document.getElementById('btn-student-view').classList.toggle('hidden', !teacherAllowed);
+      if (!teacherAllowed && !document.getElementById('view-admin').classList.contains('hidden')) {
+        switchView('student');
+      }
+    }
 
     function toast(msg) {
       const el = document.getElementById('toast');
@@ -210,6 +249,9 @@
       clearTimeout(window._t); window._t = setTimeout(() => el.classList.add('hidden'), 3200);
     }
     function switchView(view) {
+      if (view === 'admin' && !isTeacherMode() && !auth.currentUser) {
+        return toast('لوحة المدرس متاحة عبر الرابط الخاص بالمدرس فقط.');
+      }
       document.getElementById('view-student').classList.toggle('hidden', view !== 'student');
       document.getElementById('view-admin').classList.toggle('hidden', view !== 'admin');
       if (view === 'student') loadStudentContent();
@@ -303,6 +345,7 @@
     }
     function adminLogout() { auth.signOut(); }
     auth.onAuthStateChanged(user => {
+      applyTeacherVisibility(user);
       document.getElementById('admin-login').classList.toggle('hidden', !!user);
       document.getElementById('admin-panel').classList.toggle('hidden', !user);
       if (user) {
@@ -506,9 +549,52 @@
 
     async function loadManageLists() {
       const [eSnap, mSnap] = await Promise.all([db.collection('exams').get(), db.collection('materials').get()]);
-      document.getElementById('manage-exams').innerHTML = eSnap.docs.map(d => `<div class="q-box" style="display:flex;justify-content:space-between;align-items:center;"><span>${escapeHtml(d.data().title)} (${escapeHtml(d.data().grade)})</span><button class="danger" onclick="deleteDoc('exams','${d.id}')">حذف</button></div>`).join('') || '<p style="color:var(--muted)">لا يوجد</p>';
-      document.getElementById('manage-materials').innerHTML = mSnap.docs.map(d => `<div class="q-box" style="display:flex;justify-content:space-between;align-items:center;"><span>${escapeHtml(d.data().title)} (${escapeHtml(d.data().grade)})</span><button class="danger" onclick="deleteDoc('materials','${d.id}')">حذف</button></div>`).join('') || '<p style="color:var(--muted)">لا يوجد</p>';
+      cachedMaterials = mSnap.docs.map(d => ({ id: d.id, ...d.data() }));
+      document.getElementById('manage-exams').innerHTML = eSnap.docs.map(d => `<div class="q-box" style="display:flex;justify-content:space-between;align-items:center;gap:8px;"><span>${escapeHtml(d.data().title)} (${escapeHtml(d.data().grade)})</span><button class="danger" onclick="deleteDoc('exams','${d.id}')">حذف</button></div>`).join('') || '<p style="color:var(--muted)">لا يوجد</p>';
+      document.getElementById('manage-materials').innerHTML = cachedMaterials.map(d => `
+        <div class="q-box" style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+          <div>
+            <strong>${escapeHtml(d.title)}</strong>
+            <div style="color:var(--muted);font-size:0.84rem;">${escapeHtml(d.grade)}</div>
+          </div>
+          <div style="display:flex;gap:6px;">
+            <button class="secondary" onclick="openEditMaterial('${d.id}')">تعديل</button>
+            <button class="danger" onclick="deleteDoc('materials','${d.id}')">حذف</button>
+          </div>
+        </div>
+      `).join('') || '<p style="color:var(--muted)">لا يوجد</p>';
     }
+
+    function openEditMaterial(id) {
+      const item = cachedMaterials.find(m => m.id === id);
+      if (!item) return;
+      document.getElementById('edit-mat-id').value = item.id;
+      document.getElementById('edit-mat-title').value = item.title || '';
+      document.getElementById('edit-mat-grade').value = item.grade || GRADES[0];
+      document.getElementById('edit-mat-url').value = item.url || '';
+      const box = document.getElementById('edit-material-box');
+      box.classList.remove('hidden');
+      box.scrollIntoView({ behavior: 'smooth' });
+    }
+
+    function cancelEditMaterial() {
+      document.getElementById('edit-mat-id').value = '';
+      document.getElementById('edit-material-box').classList.add('hidden');
+    }
+
+    async function updateMaterial() {
+      const id = document.getElementById('edit-mat-id').value;
+      const title = document.getElementById('edit-mat-title').value.trim();
+      const grade = document.getElementById('edit-mat-grade').value;
+      const url = document.getElementById('edit-mat-url').value.trim();
+      if (!id || !title || !url) return toast('أدخل المسمى والرابط بشكل صحيح.');
+      await db.collection('materials').doc(id).update({ title, grade, url });
+      cancelEditMaterial();
+      toast('تم تعديل الماتريال بنجاح.');
+      loadManageLists();
+      loadStudentContent();
+    }
+
     async function deleteDoc(col, id) { await db.collection(col).doc(id).delete(); toast('تم الحذف.'); loadManageLists(); }
 
     function exportResultsCSV() {
@@ -520,7 +606,10 @@
     }
     function escapeHtml(s) { return String(s||'').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m])); }
     function escapeAttr(s) { return escapeHtml(s); }
-    loadStudentContent();
+
+    applyTeacherVisibility(null);
+    if (isTeacherMode()) switchView('admin');
+    else loadStudentContent();
   </script>
 </body>
 </html>
