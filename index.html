@@ -54,6 +54,8 @@
       display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: 0.8rem;
       background: rgba(217, 119, 6, 0.12); color: #b45309; font-weight: 700;
     }
+    .badge.ok { background: rgba(5, 150, 105, 0.14); color: #047857; }
+    .badge.err { background: rgba(220, 38, 38, 0.14); color: #b91c1c; }
     .hidden { display: none !important; }
     .q-box { background: var(--card-2); border: 1px solid var(--border); border-radius: 12px; padding: 14px; margin-bottom: 12px; }
     .opt { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 8px; cursor: pointer; }
@@ -81,28 +83,45 @@
     </header>
 
     <section id="view-student">
-      <div class="card">
+      <div id="student-gate" class="card" style="max-width:640px; margin:0 auto 16px;">
+        <h3 style="margin-top:0;">تسجيل دخول الطالب وطلب الموافقة</h3>
+        <p style="color:var(--muted); margin-top:0;">الدخول للماتريال والامتحانات متاح فقط للطلاب المقبولين من المدرس.</p>
         <div class="row">
           <div>
-            <label>اختر الصف الدراسي</label>
-            <select id="student-grade" class="grade-select" onchange="loadStudentContent()"></select>
-          </div>
-          <div>
-            <label>اسم الطالب الثلاثي</label>
-            <input id="student-name" placeholder="مثال: عمر محمد حسن" />
+            <label>الاسم الثلاثي</label>
+            <input id="gate-name" placeholder="مثال: عمر محمد حسن" />
           </div>
           <div>
             <label>رقم التليفون</label>
-            <input id="student-phone" class="ltr" placeholder="01xxxxxxxxx" />
+            <input id="gate-phone" class="ltr" placeholder="01xxxxxxxxx" />
+          </div>
+          <div>
+            <label>الصف الدراسي</label>
+            <select id="gate-grade" class="grade-select"></select>
           </div>
         </div>
+        <div style="display:flex; gap:10px; flex-wrap:wrap;">
+          <button class="ok" onclick="submitStudentRequest()">إرسال طلب تسجيل</button>
+          <button class="secondary" onclick="checkStudentStatus()">التحقق من حالة الطلب</button>
+        </div>
+        <div id="gate-status" class="q-box hidden" style="margin-top:12px;"></div>
       </div>
 
-      <div class="grid">
-        <div class="card"><h3>الامتحانات المتاحة</h3><div id="student-exams">جاري التحميل...</div></div>
-        <div class="card"><h3>الماتريال والملخصات</h3><div id="student-materials">جاري التحميل...</div></div>
+      <div id="student-content-wrap" class="hidden">
+        <div class="card" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+          <div>
+            <span class="badge ok">حساب مقبول</span>
+            <strong id="active-student-label" style="margin-right:8px;"></strong>
+          </div>
+          <button class="secondary" onclick="logoutStudent()">تغيير الطالب / خروج</button>
+        </div>
+
+        <div class="grid">
+          <div class="card"><h3>الامتحانات المتاحة</h3><div id="student-exams">جاري التحميل...</div></div>
+          <div class="card"><h3>الماتريال والملخصات</h3><div id="student-materials">جاري التحميل...</div></div>
+        </div>
+        <div id="exam-runner" class="card hidden"></div>
       </div>
-      <div id="exam-runner" class="card hidden"></div>
     </section>
 
     <section id="view-admin" class="hidden">
@@ -120,13 +139,27 @@
         </div>
 
         <div class="tabs">
+          <button class="secondary" onclick="showAdminTab('tab-requests')">طلبات الطلاب <span id="pending-count-badge" class="badge" style="margin-right:4px;">0</span></button>
           <button class="secondary" onclick="showAdminTab('tab-create-exam')">إضافة امتحان</button>
           <button class="secondary" onclick="showAdminTab('tab-add-material')">رفع ماتريال</button>
           <button class="secondary" onclick="showAdminTab('tab-results')">النتائج والتصحيح</button>
           <button class="secondary" onclick="showAdminTab('tab-manage')">إدارة المحتوى</button>
         </div>
 
-        <div id="tab-create-exam" class="card">
+        <div id="tab-requests" class="card">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:12px;">
+            <h3 style="margin:0;">طلبات تسجيل الطلاب</h3>
+            <button class="secondary" onclick="loadStudentRequests()">تحديث القائمة</button>
+          </div>
+          <div style="overflow-x:auto;">
+            <table>
+              <thead><tr><th>الاسم</th><th>التليفون</th><th>الصف</th><th>الحالة</th><th>إجراء</th></tr></thead>
+              <tbody id="requests-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div id="tab-create-exam" class="card hidden">
           <h3>إنشاء امتحان جديد</h3>
           <div class="row">
             <div><label>عنوان الامتحان</label><input id="exam-title" placeholder="مثال: Unit 1 Quiz" /></div>
@@ -227,7 +260,12 @@
     const auth = firebase.auth();
     const db = firebase.firestore();
 
-    let builderQuestions = [], cachedResults = [], cachedMaterials = [], currentExam = null;
+    const STUDENT_SESSION_KEY = 'marshall_approved_student_v1';
+    let builderQuestions = [], cachedResults = [], cachedMaterials = [], currentExam = null, approvedStudent = null;
+
+    function normalizePhone(p) {
+      return String(p || '').replace(/\D/g, '').trim();
+    }
 
     function isTeacherMode() {
       const params = new URLSearchParams(window.location.search);
@@ -248,24 +286,126 @@
       el.textContent = msg; el.classList.remove('hidden');
       clearTimeout(window._t); window._t = setTimeout(() => el.classList.add('hidden'), 3200);
     }
+
     function switchView(view) {
       if (view === 'admin' && !isTeacherMode() && !auth.currentUser) {
         return toast('لوحة المدرس متاحة عبر الرابط الخاص بالمدرس فقط.');
       }
       document.getElementById('view-student').classList.toggle('hidden', view !== 'student');
       document.getElementById('view-admin').classList.toggle('hidden', view !== 'admin');
-      if (view === 'student') loadStudentContent();
+      if (view === 'student') initStudentGate();
     }
+
     function showAdminTab(id) {
-      ['tab-create-exam', 'tab-add-material', 'tab-results', 'tab-manage'].forEach(t =>
+      ['tab-requests', 'tab-create-exam', 'tab-add-material', 'tab-results', 'tab-manage'].forEach(t =>
         document.getElementById(t).classList.toggle('hidden', t !== id)
       );
+      if (id === 'tab-requests') loadStudentRequests();
       if (id === 'tab-results') loadResults();
       if (id === 'tab-manage') loadManageLists();
     }
 
+    function setGateMessage(html, type = '') {
+      const box = document.getElementById('gate-status');
+      box.classList.remove('hidden');
+      box.innerHTML = html;
+      box.style.borderColor = type === 'ok' ? 'var(--ok)' : type === 'err' ? 'var(--err)' : 'var(--border)';
+    }
+
+    function setApprovedStudentUI(student) {
+      approvedStudent = student;
+      localStorage.setItem(STUDENT_SESSION_KEY, JSON.stringify(student));
+      document.getElementById('student-gate').classList.add('hidden');
+      document.getElementById('student-content-wrap').classList.remove('hidden');
+      document.getElementById('active-student-label').textContent = `${student.fullName} — ${student.grade} (${student.phone})`;
+      loadStudentContent();
+    }
+
+    function logoutStudent() {
+      approvedStudent = null;
+      localStorage.removeItem(STUDENT_SESSION_KEY);
+      document.getElementById('student-content-wrap').classList.add('hidden');
+      document.getElementById('exam-runner').classList.add('hidden');
+      document.getElementById('student-gate').classList.remove('hidden');
+      setGateMessage('تم تسجيل الخروج. أدخل بياناتك للتحقق أو إرسال طلب جديد.');
+    }
+
+    async function initStudentGate() {
+      const savedRaw = localStorage.getItem(STUDENT_SESSION_KEY);
+      if (!savedRaw) return;
+      try {
+        const saved = JSON.parse(savedRaw);
+        const phone = normalizePhone(saved.phone);
+        if (!phone) return;
+        const snap = await db.collection('student_requests').where('phone', '==', phone).get();
+        const match = snap.docs.map(d => ({ id: d.id, ...d.data() })).find(r => r.status === 'approved');
+        if (match) {
+          setApprovedStudentUI(match);
+        } else {
+          localStorage.removeItem(STUDENT_SESSION_KEY);
+        }
+      } catch {
+        // اترك البوابة مغلقة لحين التحقق
+      }
+    }
+
+    async function submitStudentRequest() {
+      const fullName = document.getElementById('gate-name').value.trim();
+      const phone = normalizePhone(document.getElementById('gate-phone').value);
+      const grade = document.getElementById('gate-grade').value;
+      if (fullName.split(/\s+/).length < 2 || phone.length < 10) {
+        return toast('اكتب الاسم الثلاثي ورقم تليفون صحيح.');
+      }
+      try {
+        const snap = await db.collection('student_requests').where('phone', '==', phone).get();
+        const existing = snap.docs.map(d => ({ id: d.id, ...d.data() }))[0];
+        if (existing) {
+          if (existing.status === 'approved') {
+            setApprovedStudentUI(existing);
+            return toast('حسابك مقبول بالفعل.');
+          }
+          if (existing.status === 'rejected') {
+            return setGateMessage('<span class="badge err">مرفوض</span> تم رفض هذا الطلب سابقاً. راجع المدرس.', 'err');
+          }
+          return setGateMessage('<span class="badge">قيد المراجعة</span> طلبك مسجل بالفعل وينتظر موافقة المدرس.');
+        }
+
+        await db.collection('student_requests').add({
+          fullName, phone, grade, status: 'pending',
+          createdAt: firebase.firestore.FieldValue.serverTimestamp()
+        });
+        setGateMessage('<span class="badge">تم الإرسال</span> طلب تسجيلك وصل للمدرس. بعد الموافقة اضغط "التحقق من حالة الطلب".');
+        toast('تم إرسال طلب التسجيل للمدرس.');
+      } catch {
+        toast('تعذر إرسال الطلب الآن.');
+      }
+    }
+
+    async function checkStudentStatus() {
+      const phone = normalizePhone(document.getElementById('gate-phone').value);
+      if (phone.length < 10) return toast('اكتب رقم التليفون للتحقق.');
+      try {
+        const snap = await db.collection('student_requests').where('phone', '==', phone).get();
+        if (snap.empty) {
+          return setGateMessage('لا يوجد طلب مسجل بهذا الرقم. أرسل طلب تسجيل أولاً.', 'err');
+        }
+        const record = snap.docs.map(d => ({ id: d.id, ...d.data() }))[0];
+        if (record.status === 'approved') {
+          setApprovedStudentUI(record);
+          toast('تمت الموافقة على حسابك.');
+        } else if (record.status === 'rejected') {
+          setGateMessage('<span class="badge err">مرفوض</span> تم رفض الطلب. تواصل مع المدرس.', 'err');
+        } else {
+          setGateMessage('<span class="badge">قيد المراجعة</span> طلبك ما زال بانتظار موافقة المدرس.');
+        }
+      } catch {
+        toast('تعذر التحقق من الحالة.');
+      }
+    }
+
     async function loadStudentContent() {
-      const grade = document.getElementById('student-grade').value;
+      if (!approvedStudent) return;
+      const grade = approvedStudent.grade;
       const examsEl = document.getElementById('student-exams');
       const matsEl = document.getElementById('student-materials');
       try {
@@ -285,20 +425,18 @@
               const d = doc.data();
               return `<div class="q-box" style="display:flex;justify-content:space-between;align-items:center;gap:10px;"><strong>${escapeHtml(d.title)}</strong><a href="${escapeAttr(d.url)}" target="_blank" rel="noopener" style="color:var(--accent);font-weight:700;">فتح الملف</a></div>`;
             }).join('');
-      } catch (e) {
+      } catch {
         examsEl.innerHTML = '<p style="color:var(--err)">تعذر تحميل البيانات من قاعدة البيانات.</p>';
         matsEl.innerHTML = '';
       }
     }
 
     async function startExam(examId) {
-      const name = document.getElementById('student-name').value.trim();
-      const phone = document.getElementById('student-phone').value.trim();
-      if (!name || !phone) return toast('اكتب اسمك ورقم تليفونك أولاً.');
+      if (!approvedStudent) return toast('يجب تسجيل الدخول والموافقة أولاً.');
       const doc = await db.collection('exams').doc(examId).get();
       if (!doc.exists) return toast('الامتحان غير موجود.');
       const exam = { id: doc.id, ...doc.data() };
-      const prev = await db.collection('submissions').where('examId', '==', examId).where('studentPhone', '==', phone).get();
+      const prev = await db.collection('submissions').where('examId', '==', examId).where('studentPhone', '==', approvedStudent.phone).get();
       if (!prev.empty) return toast('تم تسجيل دخولك بهذا الرقم في هذا الامتحان من قبل.');
       if (exam.accessCode && (prompt('أدخل كود الامتحان:') || '').trim() !== exam.accessCode.trim()) return toast('كود الامتحان غير صحيح.');
       currentExam = exam;
@@ -312,10 +450,7 @@
     }
 
     async function submitExam() {
-      if (!currentExam) return;
-      const name = document.getElementById('student-name').value.trim();
-      const phone = document.getElementById('student-phone').value.trim();
-      const grade = document.getElementById('student-grade').value;
+      if (!currentExam || !approvedStudent) return;
       let autoScore = 0, mcqTotal = 0, hasEssay = false;
       const answers = (currentExam.questions || []).map((q, idx) => {
         if (q.type === 'essay') {
@@ -330,7 +465,8 @@
         return { index: idx, type: 'mcq', text: q.text, chosen, correctIndex: Number(q.correctIndex), correct };
       });
       await db.collection('submissions').add({
-        examId: currentExam.id, examTitle: currentExam.title, grade, studentName: name, studentPhone: phone,
+        examId: currentExam.id, examTitle: currentExam.title, grade: approvedStudent.grade,
+        studentName: approvedStudent.fullName, studentPhone: approvedStudent.phone,
         autoScore, mcqTotal, essayScore: 0, hasEssay, graded: !hasEssay, answers,
         createdAt: firebase.firestore.FieldValue.serverTimestamp()
       });
@@ -351,8 +487,40 @@
       if (user) {
         document.getElementById('admin-user-label').textContent = user.email;
         if (!builderQuestions.length) addBuilderQuestion('mcq');
+        loadStudentRequests();
       }
     });
+
+    async function loadStudentRequests() {
+      const snap = await db.collection('student_requests').orderBy('createdAt', 'desc').get();
+      const rows = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+      const pendingCount = rows.filter(r => r.status === 'pending').length;
+      document.getElementById('pending-count-badge').textContent = pendingCount;
+      document.getElementById('requests-tbody').innerHTML = rows.map(r => {
+        const badge = r.status === 'approved'
+          ? '<span class="badge ok">مقبول</span>'
+          : r.status === 'rejected'
+          ? '<span class="badge err">مرفوض</span>'
+          : '<span class="badge">قيد الانتظار</span>';
+        return `<tr>
+          <td>${escapeHtml(r.fullName)}</td>
+          <td class="ltr">${escapeHtml(r.phone)}</td>
+          <td>${escapeHtml(r.grade)}</td>
+          <td>${badge}</td>
+          <td style="display:flex; gap:6px; flex-wrap:wrap;">
+            <button class="ok" style="padding:5px 10px;" onclick="setRequestStatus('${r.id}','approved')">قبول</button>
+            <button class="secondary" style="padding:5px 10px;" onclick="setRequestStatus('${r.id}','rejected')">رفض</button>
+            <button class="danger" style="padding:5px 10px;" onclick="deleteDoc('student_requests','${r.id}')">حذف</button>
+          </td>
+        </tr>`;
+      }).join('') || '<tr><td colspan="5" style="color:var(--muted)">لا توجد طلبات تسجيل بعد.</td></tr>';
+    }
+
+    async function setRequestStatus(id, status) {
+      await db.collection('student_requests').doc(id).update({ status });
+      toast(status === 'approved' ? 'تم قبول الطالب.' : 'تم رفض الطلب.');
+      loadStudentRequests();
+    }
 
     function addBuilderQuestion(type) { builderQuestions.push({ type, text: '', options: ['', '', '', ''], correctIndex: 0 }); renderBuilder(); }
     function removeBuilderQ(i) { builderQuestions.splice(i, 1); renderBuilder(); }
@@ -595,7 +763,12 @@
       loadStudentContent();
     }
 
-    async function deleteDoc(col, id) { await db.collection(col).doc(id).delete(); toast('تم الحذف.'); loadManageLists(); }
+    async function deleteDoc(col, id) {
+      await db.collection(col).doc(id).delete();
+      toast('تم الحذف.');
+      if (col === 'student_requests') loadStudentRequests();
+      else loadManageLists();
+    }
 
     function exportResultsCSV() {
       if (!cachedResults.length) return toast('لا توجد نتائج.');
@@ -609,7 +782,7 @@
 
     applyTeacherVisibility(null);
     if (isTeacherMode()) switchView('admin');
-    else loadStudentContent();
+    else initStudentGate();
   </script>
 </body>
 </html>
