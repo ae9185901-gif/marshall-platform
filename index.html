@@ -1,0 +1,526 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>The Marshall | Dr. Ahmed Esmael</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #0f172a; --card: #1e293b; --card-2: #0b1220; --text: #f8fafc;
+      --muted: #94a3b8; --accent: #f59e0b; --ok: #10b981; --err: #ef4444;
+      --border: rgba(148, 163, 184, 0.18);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; font-family: 'Tajawal', sans-serif;
+      background: radial-gradient(circle at top right, #1e293b, var(--bg) 55%);
+      color: var(--text); min-height: 100vh;
+    }
+    .container { max-width: 1120px; margin: 0 auto; padding: 20px; }
+    header {
+      display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between;
+      background: rgba(30, 41, 59, 0.85); backdrop-filter: blur(10px);
+      border: 1px solid var(--border); border-radius: 16px; padding: 16px 20px; margin-bottom: 20px;
+    }
+    .brand h1 { margin: 0; font-size: 1.5rem; color: var(--accent); }
+    .brand p { margin: 2px 0 0; color: var(--muted); font-size: 0.95rem; }
+    .nav, .tabs { display: flex; gap: 8px; flex-wrap: wrap; }
+    .tabs { margin-bottom: 14px; }
+    button, select, input, textarea {
+      font-family: 'Tajawal', sans-serif; border-radius: 10px;
+      border: 1px solid var(--border); padding: 10px 14px; font-size: 0.95rem;
+    }
+    input, select, textarea { background: var(--card-2); color: var(--text); width: 100%; }
+    textarea { min-height: 85px; resize: vertical; }
+    button { background: var(--accent); color: #0f172a; font-weight: 700; cursor: pointer; border: none; }
+    button.secondary { background: transparent; color: var(--text); border: 1px solid var(--border); }
+    button.danger { background: var(--err); color: #fff; }
+    button.ok { background: var(--ok); color: #06281e; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 16px; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 18px; margin-bottom: 16px; }
+    .row { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin-bottom: 12px; }
+    label { display: block; font-size: 0.88rem; color: var(--muted); margin-bottom: 6px; }
+    .ltr { direction: ltr; text-align: left; }
+    .badge { display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: 0.8rem; background: rgba(245, 158, 11, 0.16); color: var(--accent); font-weight: 700; }
+    .hidden { display: none !important; }
+    .q-box { background: var(--card-2); border: 1px solid var(--border); border-radius: 12px; padding: 14px; margin-bottom: 12px; }
+    .opt { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 8px; cursor: pointer; }
+    .opt input { width: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+    th, td { border-bottom: 1px solid var(--border); padding: 10px 8px; text-align: right; }
+    th { color: var(--accent); }
+    .toast { position: fixed; bottom: 20px; left: 20px; background: var(--card); border: 1px solid var(--accent); color: var(--text); padding: 12px 18px; border-radius: 12px; z-index: 999; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="brand">
+        <h1>The Marshall</h1>
+        <p>Dr. Ahmed Esmael — منصة الامتحانات والماتريال</p>
+      </div>
+      <div class="nav">
+        <button class="secondary" onclick="switchView('student')">بوابة الطالب</button>
+        <button onclick="switchView('admin')">لوحة المدرس</button>
+      </div>
+    </header>
+
+    <section id="view-student">
+      <div class="card">
+        <div class="row">
+          <div>
+            <label>اختر الصف الدراسي</label>
+            <select id="student-grade" class="grade-select" onchange="loadStudentContent()"></select>
+          </div>
+          <div>
+            <label>اسم الطالب الثلاثي</label>
+            <input id="student-name" placeholder="مثال: عمر محمد حسن" />
+          </div>
+          <div>
+            <label>رقم التليفون</label>
+            <input id="student-phone" class="ltr" placeholder="01xxxxxxxxx" />
+          </div>
+        </div>
+      </div>
+
+      <div class="grid">
+        <div class="card"><h3>الامتحانات المتاحة</h3><div id="student-exams">جاري التحميل...</div></div>
+        <div class="card"><h3>الماتريال والملخصات</h3><div id="student-materials">جاري التحميل...</div></div>
+      </div>
+      <div id="exam-runner" class="card hidden"></div>
+    </section>
+
+    <section id="view-admin" class="hidden">
+      <div id="admin-login" class="card" style="max-width:460px; margin:0 auto;">
+        <h3>تسجيل دخول المدرس</h3>
+        <div style="margin-bottom:12px;"><label>البريد الإلكتروني</label><input id="admin-email" class="ltr" type="email" /></div>
+        <div style="margin-bottom:14px;"><label>كلمة المرور</label><input id="admin-pass" class="ltr" type="password" /></div>
+        <button onclick="adminLogin()" style="width:100%;">دخول</button>
+      </div>
+
+      <div id="admin-panel" class="hidden">
+        <div class="card" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+          <div><span class="badge">Admin</span> <strong id="admin-user-label" style="margin-right:8px;"></strong></div>
+          <button class="danger" onclick="adminLogout()">تسجيل خروج</button>
+        </div>
+
+        <div class="tabs">
+          <button class="secondary" onclick="showAdminTab('tab-create-exam')">إضافة امتحان</button>
+          <button class="secondary" onclick="showAdminTab('tab-add-material')">رفع ماتريال</button>
+          <button class="secondary" onclick="showAdminTab('tab-results')">النتائج والتصحيح</button>
+          <button class="secondary" onclick="showAdminTab('tab-manage')">إدارة المحتوى</button>
+        </div>
+
+        <div id="tab-create-exam" class="card">
+          <h3>إنشاء امتحان جديد</h3>
+          <div class="row">
+            <div><label>عنوان الامتحان</label><input id="exam-title" placeholder="مثال: Unit 1 Quiz" /></div>
+            <div><label>الصف الدراسي</label><select id="exam-grade" class="grade-select"></select></div>
+            <div><label>كود دخول (اختياري)</label><input id="exam-code" class="ltr" /></div>
+          </div>
+          <div id="builder-questions"></div>
+          <div style="display:flex; gap:10px; flex-wrap:wrap; margin-top:10px;">
+            <button class="secondary" onclick="addBuilderQuestion('mcq')">+ سؤال اختياري</button>
+            <button class="secondary" onclick="addBuilderQuestion('essay')">+ سؤال مقالي</button>
+            <button class="ok" onclick="saveExam()">حفظ ونشر الامتحان</button>
+          </div>
+          <div class="q-box" style="margin-top:14px;">
+            <label>استيراد امتحان تلقائياً من ملف (.html / .json / .csv / .pdf)</label>
+            <input id="exam-import-file" type="file" accept=".html,.htm,.json,.csv,.pdf" onchange="importExamFile(this)" />
+            <div style="color:var(--muted); font-size:0.84rem; margin-top:6px;">
+              ملفات PDF النصية تُستخرج تلقائياً، ويُفضّل مراجعة الإجابة الصحيحة قبل الحفظ.
+            </div>
+          </div>
+        </div>
+
+        <div id="tab-add-material" class="card hidden">
+          <h3>إضافة ماتريال للطالب</h3>
+          <div class="row">
+            <div><label>العنوان</label><input id="mat-title" /></div>
+            <div><label>الصف الدراسي</label><select id="mat-grade" class="grade-select"></select></div>
+            <div><label>رابط الملف (Google Drive / PDF / YouTube)</label><input id="mat-url" class="ltr" /></div>
+          </div>
+          <button class="ok" onclick="saveMaterial()">حفظ الماتريال</button>
+        </div>
+
+        <div id="tab-results" class="card hidden">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:12px;">
+            <h3 style="margin:0;">نتائج الطلاب وتصحيح المقالي</h3>
+            <button class="secondary" onclick="exportResultsCSV()">تصدير CSV (Excel)</button>
+          </div>
+          <div style="overflow-x:auto;">
+            <table>
+              <thead><tr><th>الطالب</th><th>التليفون</th><th>الصف</th><th>الامتحان</th><th>الدرجة</th><th>إجراء</th></tr></thead>
+              <tbody id="results-tbody"></tbody>
+            </table>
+          </div>
+          <div id="grading-box" class="card hidden" style="margin-top:14px; background:var(--card-2);"></div>
+        </div>
+
+        <div id="tab-manage" class="card hidden">
+          <h3>إدارة الامتحانات والماتريال</h3>
+          <div class="grid">
+            <div><h4>الامتحانات</h4><div id="manage-exams"></div></div>
+            <div><h4>الماتريال</h4><div id="manage-materials"></div></div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+  <script>
+    const GRADES = [
+      'الصف الأول الثانوي',
+      'الصف الثاني الثانوي (عام)',
+      'الصف الثاني الثانوي (بكالوريا)',
+      'الصف الثالث الثانوي'
+    ];
+    document.querySelectorAll('.grade-select').forEach(sel => {
+      sel.innerHTML = GRADES.map(g => `<option value="${g}">${g}</option>`).join('');
+    });
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyDc183khJWHcDDm02cAgz4NALniZtTyf_w",
+      authDomain: "the-marshall-platform.firebaseapp.com",
+      projectId: "the-marshall-platform",
+      storageBucket: "the-marshall-platform.firebasestorage.app",
+      messagingSenderId: "958327073645",
+      appId: "1:958327073645:web:8976bad0a207dba73f8864",
+      measurementId: "G-GNND7QS53T"
+    };
+
+    firebase.initializeApp(firebaseConfig);
+    const auth = firebase.auth();
+    const db = firebase.firestore();
+
+    let builderQuestions = [], cachedResults = [], currentExam = null;
+
+    function toast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg; el.classList.remove('hidden');
+      clearTimeout(window._t); window._t = setTimeout(() => el.classList.add('hidden'), 3200);
+    }
+    function switchView(view) {
+      document.getElementById('view-student').classList.toggle('hidden', view !== 'student');
+      document.getElementById('view-admin').classList.toggle('hidden', view !== 'admin');
+      if (view === 'student') loadStudentContent();
+    }
+    function showAdminTab(id) {
+      ['tab-create-exam', 'tab-add-material', 'tab-results', 'tab-manage'].forEach(t =>
+        document.getElementById(t).classList.toggle('hidden', t !== id)
+      );
+      if (id === 'tab-results') loadResults();
+      if (id === 'tab-manage') loadManageLists();
+    }
+
+    async function loadStudentContent() {
+      const grade = document.getElementById('student-grade').value;
+      const examsEl = document.getElementById('student-exams');
+      const matsEl = document.getElementById('student-materials');
+      try {
+        const [examsSnap, matsSnap] = await Promise.all([
+          db.collection('exams').where('grade', '==', grade).get(),
+          db.collection('materials').where('grade', '==', grade).get()
+        ]);
+        examsEl.innerHTML = examsSnap.empty
+          ? '<p style="color:var(--muted)">لا توجد امتحانات متاحة لهذا الصف حالياً.</p>'
+          : examsSnap.docs.map(doc => {
+              const d = doc.data();
+              return `<div class="q-box"><strong>${escapeHtml(d.title)}</strong><div style="color:var(--muted);font-size:0.85rem;margin:4px 0 10px;">عدد الأسئلة: ${(d.questions||[]).length} ${d.accessCode?'• يتطلب كود':''}</div><button onclick="startExam('${doc.id}')">ابدأ الامتحان</button></div>`;
+            }).join('');
+        matsEl.innerHTML = matsSnap.empty
+          ? '<p style="color:var(--muted)">لا توجد ماتريال مضافة لهذا الصف حالياً.</p>'
+          : matsSnap.docs.map(doc => {
+              const d = doc.data();
+              return `<div class="q-box" style="display:flex;justify-content:space-between;align-items:center;gap:10px;"><strong>${escapeHtml(d.title)}</strong><a href="${escapeAttr(d.url)}" target="_blank" rel="noopener" style="color:var(--accent);font-weight:700;">فتح الملف</a></div>`;
+            }).join('');
+      } catch (e) {
+        examsEl.innerHTML = '<p style="color:var(--err)">تعذر تحميل البيانات من قاعدة البيانات.</p>';
+        matsEl.innerHTML = '';
+      }
+    }
+
+    async function startExam(examId) {
+      const name = document.getElementById('student-name').value.trim();
+      const phone = document.getElementById('student-phone').value.trim();
+      if (!name || !phone) return toast('اكتب اسمك ورقم تليفونك أولاً.');
+      const doc = await db.collection('exams').doc(examId).get();
+      if (!doc.exists) return toast('الامتحان غير موجود.');
+      const exam = { id: doc.id, ...doc.data() };
+      const prev = await db.collection('submissions').where('examId', '==', examId).where('studentPhone', '==', phone).get();
+      if (!prev.empty) return toast('تم تسجيل دخولك بهذا الرقم في هذا الامتحان من قبل.');
+      if (exam.accessCode && (prompt('أدخل كود الامتحان:') || '').trim() !== exam.accessCode.trim()) return toast('كود الامتحان غير صحيح.');
+      currentExam = exam;
+      const runner = document.getElementById('exam-runner');
+      runner.classList.remove('hidden');
+      runner.innerHTML = `<h3>${escapeHtml(exam.title)}</h3>` + (exam.questions || []).map((q, idx) => q.type === 'essay'
+        ? `<div class="q-box"><span class="badge">مقالي</span><strong class="ltr" style="display:block;margin-top:6px;">${idx+1}. ${escapeHtml(q.text)}</strong><textarea id="ans-${idx}" class="ltr" style="margin-top:8px;"></textarea></div>`
+        : `<div class="q-box"><span class="badge">اختياري</span><strong class="ltr" style="display:block;margin-top:6px;">${idx+1}. ${escapeHtml(q.text)}</strong>${(q.options||[]).map((opt,oIdx)=>`<label class="opt ltr"><input type="radio" name="q-${idx}" value="${oIdx}" /><span>${escapeHtml(opt)}</span></label>`).join('')}</div>`
+      ).join('') + `<button class="ok" onclick="submitExam()">تسليم الامتحان</button>`;
+      runner.scrollIntoView({ behavior: 'smooth' });
+    }
+
+    async function submitExam() {
+      if (!currentExam) return;
+      const name = document.getElementById('student-name').value.trim();
+      const phone = document.getElementById('student-phone').value.trim();
+      const grade = document.getElementById('student-grade').value;
+      let autoScore = 0, mcqTotal = 0, hasEssay = false;
+      const answers = (currentExam.questions || []).map((q, idx) => {
+        if (q.type === 'essay') {
+          hasEssay = true;
+          return { index: idx, type: 'essay', text: q.text, answer: (document.getElementById(`ans-${idx}`)?.value || '').trim() };
+        }
+        mcqTotal += 1;
+        const checked = document.querySelector(`input[name="q-${idx}"]:checked`);
+        const chosen = checked ? Number(checked.value) : null;
+        const correct = chosen === Number(q.correctIndex);
+        if (correct) autoScore += 1;
+        return { index: idx, type: 'mcq', text: q.text, chosen, correctIndex: Number(q.correctIndex), correct };
+      });
+      await db.collection('submissions').add({
+        examId: currentExam.id, examTitle: currentExam.title, grade, studentName: name, studentPhone: phone,
+        autoScore, mcqTotal, essayScore: 0, hasEssay, graded: !hasEssay, answers,
+        createdAt: firebase.firestore.FieldValue.serverTimestamp()
+      });
+      document.getElementById('exam-runner').innerHTML = `<h3>تم تسليم الامتحان بنجاح</h3><p>درجة الاختياري: <strong>${autoScore} / ${mcqTotal}</strong></p>`;
+      currentExam = null;
+      toast('تم حفظ نتيجتك.');
+    }
+
+    async function adminLogin() {
+      try { await auth.signInWithEmailAndPassword(document.getElementById('admin-email').value.trim(), document.getElementById('admin-pass').value); toast('مرحباً د. أحمد'); }
+      catch { toast('بيانات الدخول غير صحيحة.'); }
+    }
+    function adminLogout() { auth.signOut(); }
+    auth.onAuthStateChanged(user => {
+      document.getElementById('admin-login').classList.toggle('hidden', !!user);
+      document.getElementById('admin-panel').classList.toggle('hidden', !user);
+      if (user) {
+        document.getElementById('admin-user-label').textContent = user.email;
+        if (!builderQuestions.length) addBuilderQuestion('mcq');
+      }
+    });
+
+    function addBuilderQuestion(type) { builderQuestions.push({ type, text: '', options: ['', '', '', ''], correctIndex: 0 }); renderBuilder(); }
+    function removeBuilderQ(i) { builderQuestions.splice(i, 1); renderBuilder(); }
+    function renderBuilder() {
+      document.getElementById('builder-questions').innerHTML = builderQuestions.map((q, i) => q.type === 'essay'
+        ? `<div class="q-box"><div style="display:flex;justify-content:space-between;margin-bottom:8px;"><span class="badge">مقالي ${i+1}</span><button class="danger" onclick="removeBuilderQ(${i})" style="padding:4px 10px;">حذف</button></div><input class="ltr" value="${escapeAttr(q.text)}" oninput="builderQuestions[${i}].text=this.value" /></div>`
+        : `<div class="q-box"><div style="display:flex;justify-content:space-between;margin-bottom:8px;"><span class="badge">اختياري ${i+1}</span><button class="danger" onclick="removeBuilderQ(${i})" style="padding:4px 10px;">حذف</button></div><input class="ltr" style="margin-bottom:8px;" value="${escapeAttr(q.text)}" oninput="builderQuestions[${i}].text=this.value" /><div class="row">${[0,1,2,3].map(o=>`<input class="ltr" placeholder="Option ${o+1}" value="${escapeAttr(q.options[o]||'')}" oninput="builderQuestions[${i}].options[${o}]=this.value" />`).join('')}</div><select onchange="builderQuestions[${i}].correctIndex=Number(this.value)">${[0,1,2,3].map(o=>`<option value="${o}" ${q.correctIndex===o?'selected':''}>Option ${o+1}</option>`).join('')}</select></div>`
+      ).join('');
+    }
+
+    function parseCsvRow(line) {
+      const cols = [];
+      let cur = '', inQ = false;
+      for (let i = 0; i < line.length; i++) {
+        const ch = line[i];
+        if (ch === '"') {
+          if (inQ && line[i + 1] === '"') { cur += '"'; i++; }
+          else inQ = !inQ;
+        } else if (ch === ',' && !inQ) {
+          cols.push(cur.trim()); cur = '';
+        } else cur += ch;
+      }
+      cols.push(cur.trim());
+      return cols;
+    }
+
+    function parsePdfExamQuestions(rawText) {
+      const clean = String(rawText || '').replace(/\r/g, '\n').replace(/[ \t]+/g, ' ');
+      const chunks = clean
+        .split(/(?=(?:^|\n)\s*(?:Q?\d+[\).\-\:]|Question\s+\d+))/i)
+        .map(s => s.trim())
+        .filter(Boolean);
+      const results = [];
+
+      for (const chunk of chunks) {
+        const optMatches = [...chunk.matchAll(/(?:^|\s)[\(\[]?([a-dA-D])[\)\].:\-]\s*([^\n]+?)(?=(?:\s+[\(\[]?[a-dA-D][\)\].:\-]\s*)|$)/g)];
+        if (optMatches.length >= 2) {
+          const firstOptIdx = chunk.search(/(?:^|\s)[\(\[]?[a-dA-D][\)\].:\-]\s*/);
+          const qText = chunk.slice(0, firstOptIdx).replace(/^(?:Q?\d+[\).\-\:]|Question\s+\d+)\s*/i, '').trim();
+          const opts = optMatches.slice(0, 4).map(m => m[2].trim());
+          while (opts.length < 4) opts.push('');
+          if (qText) results.push({ type: 'mcq', text: qText, options: opts, correctIndex: 0 });
+        } else if (chunk.length > 25) {
+          results.push({ type: 'essay', text: chunk.slice(0, 400), options: ['', '', '', ''], correctIndex: 0 });
+        }
+      }
+      return results;
+    }
+
+    async function importExamFile(input) {
+      const file = input.files && input.files[0];
+      if (!file) return;
+      const lower = file.name.toLowerCase();
+      let imported = [];
+
+      try {
+        if (lower.endsWith('.pdf')) {
+          const buf = await file.arrayBuffer();
+          const pdfjsLib = window['pdfjs-dist/build/pdf'];
+          if (!pdfjsLib) return toast('مكتبة قراءة PDF لم تُحمّل بعد.');
+          pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+          const pdf = await pdfjsLib.getDocument({ data: buf }).promise;
+          let fullText = '';
+          for (let p = 1; p <= pdf.numPages; p++) {
+            const page = await pdf.getPage(p);
+            const content = await page.getTextContent();
+            fullText += content.items.map(item => item.str).join(' ') + '\n';
+          }
+          imported = parsePdfExamQuestions(fullText);
+        } else {
+          const text = await file.text();
+          if (lower.endsWith('.json')) {
+            const data = JSON.parse(text);
+            const list = Array.isArray(data) ? data : (data.questions || []);
+            imported = list.map(q => ({
+              type: q.type === 'essay' ? 'essay' : 'mcq',
+              text: q.text || q.question || '',
+              options: Array.isArray(q.options) ? q.options.slice(0, 4) : ['', '', '', ''],
+              correctIndex: Math.max(0, Math.min(3, Number(q.correctIndex ?? q.answerIndex ?? 0)))
+            }));
+          } else if (lower.endsWith('.csv')) {
+            const lines = text.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+            const start = lines[0] && lines[0].toLowerCase().startsWith('type,') ? 1 : 0;
+            for (let i = start; i < lines.length; i++) {
+              const c = parseCsvRow(lines[i]);
+              imported.push({
+                type: (c[0] || 'mcq').toLowerCase() === 'essay' ? 'essay' : 'mcq',
+                text: c[1] || '',
+                options: [c[2] || '', c[3] || '', c[4] || '', c[5] || ''],
+                correctIndex: Math.max(0, Math.min(3, Number(c[6] || 0)))
+              });
+            }
+          } else {
+            const stripTags = s => String(s || '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
+            ['sec1Data', 'sec2Data', 'sec3aData'].forEach(arrName => {
+              const match = text.match(new RegExp(`const\\s+${arrName}\\s*=\\s*\\[([\\s\\S]*?)\\n\\s*\\];`));
+              if (!match) return;
+              const itemRe = /\{[\s\S]*?opts:\s*\[([\s\S]*?)\][\s\S]*?ans:\s*(\d+)[\s\S]*?\}/g;
+              let m;
+              while ((m = itemRe.exec(match[1])) !== null) {
+                const qMatch = m[0].match(/q:\s*(['"`])([\s\S]*?)\1/);
+                const qText = qMatch ? stripTags(qMatch[2]) : 'Choose the correct sentence:';
+                const opts = [];
+                const optRe = /(['"`])([\s\S]*?)\1/g;
+                let om;
+                while ((om = optRe.exec(m[1])) !== null && opts.length < 4) opts.push(stripTags(om[2]));
+                while (opts.length < 4) opts.push('');
+                imported.push({ type: 'mcq', text: qText, options: opts, correctIndex: Math.max(0, Math.min(3, Number(m[2] || 0))) });
+              }
+            });
+
+            const doc = new DOMParser().parseFromString(text, 'text/html');
+            doc.querySelectorAll('.q-block').forEach(block => {
+              if (!block.querySelector('textarea')) return;
+              const titleEl = block.querySelector('.q-title');
+              const qText = titleEl ? stripTags(titleEl.textContent) : '';
+              if (qText) imported.push({ type: 'essay', text: qText, options: ['', '', '', ''], correctIndex: 0 });
+            });
+            const essayPrompt = doc.querySelector('#essayInput')?.closest('.section-body')?.querySelector('.callout');
+            if (essayPrompt) imported.push({ type: 'essay', text: 'Essay: ' + stripTags(essayPrompt.textContent), options: ['', '', '', ''], correctIndex: 0 });
+
+            if (!imported.length) {
+              const blocks = doc.querySelectorAll('.question, .q-box, .quiz-question, fieldset, article');
+              const candidates = blocks.length
+                ? Array.from(blocks)
+                : Array.from(doc.querySelectorAll('p, div')).filter(el => el.querySelector('input[type="radio"], label'));
+              candidates.forEach(block => {
+                const labels = Array.from(block.querySelectorAll('label')).map(l => stripTags(l.textContent)).filter(Boolean);
+                const heading = block.querySelector('h1, h2, h3, h4, strong, .q-text, legend');
+                const qText = heading ? stripTags(heading.textContent) : '';
+                if (labels.length >= 2 && qText) {
+                  const opts = labels.slice(0, 4);
+                  while (opts.length < 4) opts.push('');
+                  const radios = Array.from(block.querySelectorAll('input[type="radio"]'));
+                  const checkedIdx = radios.findIndex(r => r.checked || r.dataset.correct === 'true');
+                  imported.push({ type: 'mcq', text: qText, options: opts, correctIndex: checkedIdx >= 0 ? checkedIdx : 0 });
+                }
+              });
+            }
+          }
+        }
+
+        imported = imported.filter(q => q.text.trim());
+        if (!imported.length) return toast('لم أجد أسئلة واضحة في الملف.');
+        builderQuestions = imported;
+        renderBuilder();
+        toast('تم استيراد ' + imported.length + ' سؤال. راجعهم ثم احفظ.');
+      } catch {
+        toast('تعذر قراءة الملف.');
+      } finally {
+        input.value = '';
+      }
+    }
+
+    async function saveExam() {
+      const title = document.getElementById('exam-title').value.trim();
+      const grade = document.getElementById('exam-grade').value;
+      const accessCode = document.getElementById('exam-code').value.trim();
+      if (!title || !builderQuestions.length) return toast('أدخل العنوان وسؤالاً واحداً على الأقل.');
+      await db.collection('exams').add({ title, grade, accessCode, questions: builderQuestions, createdAt: firebase.firestore.FieldValue.serverTimestamp() });
+      document.getElementById('exam-title').value = ''; document.getElementById('exam-code').value = '';
+      builderQuestions = []; addBuilderQuestion('mcq'); toast('تم نشر الامتحان.');
+    }
+
+    async function saveMaterial() {
+      const title = document.getElementById('mat-title').value.trim();
+      const grade = document.getElementById('mat-grade').value;
+      const url = document.getElementById('mat-url').value.trim();
+      if (!title || !url) return toast('أدخل العنوان والرابط.');
+      await db.collection('materials').add({ title, grade, url, createdAt: firebase.firestore.FieldValue.serverTimestamp() });
+      document.getElementById('mat-title').value = ''; document.getElementById('mat-url').value = ''; toast('تم حفظ الماتريال.');
+    }
+
+    async function loadResults() {
+      const snap = await db.collection('submissions').orderBy('createdAt', 'desc').get();
+      cachedResults = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+      document.getElementById('results-tbody').innerHTML = cachedResults.map(r => `<tr><td>${escapeHtml(r.studentName)}</td><td class="ltr">${escapeHtml(r.studentPhone)}</td><td>${escapeHtml(r.grade)}</td><td>${escapeHtml(r.examTitle)}</td><td><strong>${(r.autoScore||0)+(r.essayScore||0)}</strong> / ${r.mcqTotal||0}${r.hasEssay?' + مقالي':''}</td><td><button class="secondary" onclick="openGrading('${r.id}')">تصحيح</button></td></tr>`).join('');
+    }
+
+    function openGrading(id) {
+      const r = cachedResults.find(x => x.id === id); if (!r) return;
+      const box = document.getElementById('grading-box'); box.classList.remove('hidden');
+      box.innerHTML = `<h4>${escapeHtml(r.studentName)} — ${escapeHtml(r.examTitle)}</h4>` + (r.answers||[]).map(a => a.type==='essay'
+        ? `<div class="q-box ltr"><strong>${escapeHtml(a.text)}</strong><div style="color:var(--accent);margin-top:4px;">${escapeHtml(a.answer||'—')}</div></div>`
+        : `<div class="q-box ltr">${escapeHtml(a.text)} — <strong>${a.correct?'صح':'خطأ'}</strong></div>`
+      ).join('') + (r.hasEssay ? `<label>درجة المقالي</label><input id="essay-score-input" type="number" value="${r.essayScore||0}" style="max-width:180px;margin-bottom:10px;" />` : '') + `<button class="ok" onclick="saveGrade('${r.id}',${!!r.hasEssay})">حفظ الدرجة</button>`;
+    }
+
+    async function saveGrade(id, hasEssay) {
+      const patch = { graded: true };
+      if (hasEssay) patch.essayScore = Number(document.getElementById('essay-score-input').value || 0);
+      await db.collection('submissions').doc(id).update(patch); toast('تم حفظ الدرجة.'); loadResults();
+    }
+
+    async function loadManageLists() {
+      const [eSnap, mSnap] = await Promise.all([db.collection('exams').get(), db.collection('materials').get()]);
+      document.getElementById('manage-exams').innerHTML = eSnap.docs.map(d => `<div class="q-box" style="display:flex;justify-content:space-between;align-items:center;"><span>${escapeHtml(d.data().title)} (${escapeHtml(d.data().grade)})</span><button class="danger" onclick="deleteDoc('exams','${d.id}')">حذف</button></div>`).join('') || '<p style="color:var(--muted)">لا يوجد</p>';
+      document.getElementById('manage-materials').innerHTML = mSnap.docs.map(d => `<div class="q-box" style="display:flex;justify-content:space-between;align-items:center;"><span>${escapeHtml(d.data().title)} (${escapeHtml(d.data().grade)})</span><button class="danger" onclick="deleteDoc('materials','${d.id}')">حذف</button></div>`).join('') || '<p style="color:var(--muted)">لا يوجد</p>';
+    }
+    async function deleteDoc(col, id) { await db.collection(col).doc(id).delete(); toast('تم الحذف.'); loadManageLists(); }
+
+    function exportResultsCSV() {
+      if (!cachedResults.length) return toast('لا توجد نتائج.');
+      const rows = [['Student','Phone','Grade','Exam','AutoScore','EssayScore'], ...cachedResults.map(r => [r.studentName,r.studentPhone,r.grade,r.examTitle,r.autoScore||0,r.essayScore||0])];
+      const csv = rows.map(r => r.map(v => `"${String(v).split('"').join('""')}"`).join(',')).join('\n');
+      const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
+      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'the-marshall-results.csv'; a.click();
+    }
+    function escapeHtml(s) { return String(s||'').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m])); }
+    function escapeAttr(s) { return escapeHtml(s); }
+    loadStudentContent();
+  </script>
+</body>
+</html>
