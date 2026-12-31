@@ -58,6 +58,16 @@
     .badge.err { background: rgba(220, 38, 38, 0.14); color: #b91c1c; }
     .hidden { display: none !important; }
     .q-box { background: var(--card-2); border: 1px solid var(--border); border-radius: 12px; padding: 14px; margin-bottom: 12px; }
+    .unit-card {
+      background: #ffffff; border: 1px solid var(--border); border-right: 4px solid var(--accent);
+      border-radius: 12px; padding: 12px 14px; margin-bottom: 12px;
+    }
+    .unit-header { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; }
+    .file-row {
+      display: flex; justify-content: space-between; align-items: center; gap: 10px;
+      background: var(--card-2); border: 1px solid var(--border); border-radius: 9px;
+      padding: 8px 12px; margin-bottom: 6px;
+    }
     .opt { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 8px; cursor: pointer; }
     .opt input { width: auto; }
     table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
@@ -118,7 +128,15 @@
 
         <div class="grid">
           <div class="card"><h3>الامتحانات المتاحة</h3><div id="student-exams">جاري التحميل...</div></div>
-          <div class="card"><h3>الماتريال والملخصات</h3><div id="student-materials">جاري التحميل...</div></div>
+          <div class="card">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:10px;">
+              <h3 style="margin:0;">الماتريال والملخصات (حسب Unit)</h3>
+              <select id="student-unit-filter" style="max-width:180px;" onchange="renderStudentMaterials()">
+                <option value="ALL">كل الـ Units</option>
+              </select>
+            </div>
+            <div id="student-materials">جاري التحميل...</div>
+          </div>
         </div>
         <div id="exam-runner" class="card hidden"></div>
       </div>
@@ -182,12 +200,25 @@
         </div>
 
         <div id="tab-add-material" class="card hidden">
-          <h3>إضافة ماتريال للطالب</h3>
+          <h3>إضافة ماتريال للطالب (داخل Unit)</h3>
           <div class="row">
-            <div><label>العنوان</label><input id="mat-title" /></div>
+            <div><label>العنوان / اسم الملف</label><input id="mat-title" placeholder="مثال: Unit 1 Vocabulary Summary" /></div>
             <div><label>الصف الدراسي</label><select id="mat-grade" class="grade-select"></select></div>
+            <div>
+              <label>الوحدة (Unit)</label>
+              <input id="mat-unit" list="unit-suggestions" value="Unit 1" placeholder="مثال: Unit 1" />
+            </div>
             <div><label>رابط الملف (Google Drive / PDF / YouTube)</label><input id="mat-url" class="ltr" /></div>
           </div>
+          <datalist id="unit-suggestions">
+            <option value="Unit 1">
+            <option value="Unit 2">
+            <option value="Unit 3">
+            <option value="Unit 4">
+            <option value="Unit 5">
+            <option value="Unit 6">
+            <option value="Revision">
+          </datalist>
           <button class="ok" onclick="saveMaterial()">حفظ الماتريال</button>
         </div>
 
@@ -213,6 +244,7 @@
             <div class="row">
               <div><label>المسمى / العنوان</label><input id="edit-mat-title" /></div>
               <div><label>الصف الدراسي</label><select id="edit-mat-grade" class="grade-select"></select></div>
+              <div><label>الوحدة (Unit)</label><input id="edit-mat-unit" list="unit-suggestions" /></div>
               <div><label>الرابط</label><input id="edit-mat-url" class="ltr" /></div>
             </div>
             <div style="display:flex; gap:8px; flex-wrap:wrap;">
@@ -222,7 +254,7 @@
           </div>
           <div class="grid">
             <div><h4>الامتحانات</h4><div id="manage-exams"></div></div>
-            <div><h4>الماتريال</h4><div id="manage-materials"></div></div>
+            <div><h4>الماتريال (منظمة بالـ Unit)</h4><div id="manage-materials"></div></div>
           </div>
         </div>
       </div>
@@ -261,10 +293,29 @@
     const db = firebase.firestore();
 
     const STUDENT_SESSION_KEY = 'marshall_approved_student_v1';
-    let builderQuestions = [], cachedResults = [], cachedMaterials = [], currentExam = null, approvedStudent = null;
+    let builderQuestions = [], cachedResults = [], cachedMaterials = [], studentMaterials = [], currentExam = null, approvedStudent = null;
 
-    function normalizePhone(p) {
-      return String(p || '').replace(/\D/g, '').trim();
+    function normalizePhone(p) { return String(p || '').replace(/\D/g, '').trim(); }
+    function normalizeUnit(u) {
+      const clean = String(u || '').trim();
+      if (!clean) return 'General';
+      return /^unit\s*\d+/i.test(clean) ? clean.replace(/^unit\s*/i, 'Unit ') : clean;
+    }
+    function unitSortKey(u) {
+      const m = String(u || '').match(/(\d+)/);
+      return m ? [0, Number(m[1]), u] : [1, 999, u];
+    }
+    function groupByUnit(items) {
+      const map = new Map();
+      items.forEach(item => {
+        const unit = normalizeUnit(item.unit);
+        if (!map.has(unit)) map.set(unit, []);
+        map.get(unit).push({ ...item, unit });
+      });
+      return [...map.entries()].sort((a, b) => {
+        const ka = unitSortKey(a[0]), kb = unitSortKey(b[0]);
+        return ka[0] - kb[0] || ka[1] - kb[1] || String(ka[2]).localeCompare(String(kb[2]));
+      });
     }
 
     function isTeacherMode() {
@@ -276,9 +327,7 @@
       const teacherAllowed = isTeacherMode() || !!user;
       document.getElementById('btn-admin-view').classList.toggle('hidden', !teacherAllowed);
       document.getElementById('btn-student-view').classList.toggle('hidden', !teacherAllowed);
-      if (!teacherAllowed && !document.getElementById('view-admin').classList.contains('hidden')) {
-        switchView('student');
-      }
+      if (!teacherAllowed && !document.getElementById('view-admin').classList.contains('hidden')) switchView('student');
     }
 
     function toast(msg) {
@@ -288,9 +337,7 @@
     }
 
     function switchView(view) {
-      if (view === 'admin' && !isTeacherMode() && !auth.currentUser) {
-        return toast('لوحة المدرس متاحة عبر الرابط الخاص بالمدرس فقط.');
-      }
+      if (view === 'admin' && !isTeacherMode() && !auth.currentUser) return toast('لوحة المدرس متاحة عبر الرابط الخاص بالمدرس فقط.');
       document.getElementById('view-student').classList.toggle('hidden', view !== 'student');
       document.getElementById('view-admin').classList.toggle('hidden', view !== 'admin');
       if (view === 'student') initStudentGate();
@@ -307,8 +354,7 @@
 
     function setGateMessage(html, type = '') {
       const box = document.getElementById('gate-status');
-      box.classList.remove('hidden');
-      box.innerHTML = html;
+      box.classList.remove('hidden'); box.innerHTML = html;
       box.style.borderColor = type === 'ok' ? 'var(--ok)' : type === 'err' ? 'var(--err)' : 'var(--border)';
     }
 
@@ -339,46 +385,28 @@
         if (!phone) return;
         const snap = await db.collection('student_requests').where('phone', '==', phone).get();
         const match = snap.docs.map(d => ({ id: d.id, ...d.data() })).find(r => r.status === 'approved');
-        if (match) {
-          setApprovedStudentUI(match);
-        } else {
-          localStorage.removeItem(STUDENT_SESSION_KEY);
-        }
-      } catch {
-        // اترك البوابة مغلقة لحين التحقق
-      }
+        if (match) setApprovedStudentUI(match);
+        else localStorage.removeItem(STUDENT_SESSION_KEY);
+      } catch {}
     }
 
     async function submitStudentRequest() {
       const fullName = document.getElementById('gate-name').value.trim();
       const phone = normalizePhone(document.getElementById('gate-phone').value);
       const grade = document.getElementById('gate-grade').value;
-      if (fullName.split(/\s+/).length < 2 || phone.length < 10) {
-        return toast('اكتب الاسم الثلاثي ورقم تليفون صحيح.');
-      }
+      if (fullName.split(/\s+/).length < 2 || phone.length < 10) return toast('اكتب الاسم الثلاثي ورقم تليفون صحيح.');
       try {
         const snap = await db.collection('student_requests').where('phone', '==', phone).get();
         const existing = snap.docs.map(d => ({ id: d.id, ...d.data() }))[0];
         if (existing) {
-          if (existing.status === 'approved') {
-            setApprovedStudentUI(existing);
-            return toast('حسابك مقبول بالفعل.');
-          }
-          if (existing.status === 'rejected') {
-            return setGateMessage('<span class="badge err">مرفوض</span> تم رفض هذا الطلب سابقاً. راجع المدرس.', 'err');
-          }
+          if (existing.status === 'approved') { setApprovedStudentUI(existing); return toast('حسابك مقبول بالفعل.'); }
+          if (existing.status === 'rejected') return setGateMessage('<span class="badge err">مرفوض</span> تم رفض هذا الطلب سابقاً. راجع المدرس.', 'err');
           return setGateMessage('<span class="badge">قيد المراجعة</span> طلبك مسجل بالفعل وينتظر موافقة المدرس.');
         }
-
-        await db.collection('student_requests').add({
-          fullName, phone, grade, status: 'pending',
-          createdAt: firebase.firestore.FieldValue.serverTimestamp()
-        });
+        await db.collection('student_requests').add({ fullName, phone, grade, status: 'pending', createdAt: firebase.firestore.FieldValue.serverTimestamp() });
         setGateMessage('<span class="badge">تم الإرسال</span> طلب تسجيلك وصل للمدرس. بعد الموافقة اضغط "التحقق من حالة الطلب".');
         toast('تم إرسال طلب التسجيل للمدرس.');
-      } catch {
-        toast('تعذر إرسال الطلب الآن.');
-      }
+      } catch { toast('تعذر إرسال الطلب الآن.'); }
     }
 
     async function checkStudentStatus() {
@@ -386,28 +414,47 @@
       if (phone.length < 10) return toast('اكتب رقم التليفون للتحقق.');
       try {
         const snap = await db.collection('student_requests').where('phone', '==', phone).get();
-        if (snap.empty) {
-          return setGateMessage('لا يوجد طلب مسجل بهذا الرقم. أرسل طلب تسجيل أولاً.', 'err');
-        }
+        if (snap.empty) return setGateMessage('لا يوجد طلب مسجل بهذا الرقم. أرسل طلب تسجيل أولاً.', 'err');
         const record = snap.docs.map(d => ({ id: d.id, ...d.data() }))[0];
-        if (record.status === 'approved') {
-          setApprovedStudentUI(record);
-          toast('تمت الموافقة على حسابك.');
-        } else if (record.status === 'rejected') {
-          setGateMessage('<span class="badge err">مرفوض</span> تم رفض الطلب. تواصل مع المدرس.', 'err');
-        } else {
-          setGateMessage('<span class="badge">قيد المراجعة</span> طلبك ما زال بانتظار موافقة المدرس.');
-        }
-      } catch {
-        toast('تعذر التحقق من الحالة.');
+        if (record.status === 'approved') { setApprovedStudentUI(record); toast('تمت الموافقة على حسابك.'); }
+        else if (record.status === 'rejected') setGateMessage('<span class="badge err">مرفوض</span> تم رفض الطلب. تواصل مع المدرس.', 'err');
+        else setGateMessage('<span class="badge">قيد المراجعة</span> طلبك ما زال بانتظار موافقة المدرس.');
+      } catch { toast('تعذر التحقق من الحالة.'); }
+    }
+
+    function renderStudentMaterials() {
+      const matsEl = document.getElementById('student-materials');
+      const filterSel = document.getElementById('student-unit-filter');
+      const groups = groupByUnit(studentMaterials);
+      const currentFilter = filterSel.value || 'ALL';
+      filterSel.innerHTML = `<option value="ALL">كل الـ Units</option>` + groups.map(([u]) => `<option value="${escapeAttr(u)}">${escapeHtml(u)}</option>`).join('');
+      filterSel.value = groups.some(([u]) => u === currentFilter) ? currentFilter : 'ALL';
+
+      const visibleGroups = filterSel.value === 'ALL' ? groups : groups.filter(([u]) => u === filterSel.value);
+      if (!visibleGroups.length) {
+        matsEl.innerHTML = '<p style="color:var(--muted)">لا توجد ماتريال مضافة لهذا الصف حالياً.</p>';
+        return;
       }
+      matsEl.innerHTML = visibleGroups.map(([unit, files]) => `
+        <div class="unit-card">
+          <div class="unit-header">
+            <span class="badge">${escapeHtml(unit)}</span>
+            <span style="color:var(--muted); font-size:0.82rem;">${files.length} ملف</span>
+          </div>
+          ${files.map(d => `
+            <div class="file-row">
+              <strong>${escapeHtml(d.title)}</strong>
+              <a href="${escapeAttr(d.url)}" target="_blank" rel="noopener" style="color:var(--accent); font-weight:700; white-space:nowrap;">فتح الملف</a>
+            </div>
+          `).join('')}
+        </div>
+      `).join('');
     }
 
     async function loadStudentContent() {
       if (!approvedStudent) return;
       const grade = approvedStudent.grade;
       const examsEl = document.getElementById('student-exams');
-      const matsEl = document.getElementById('student-materials');
       try {
         const [examsSnap, matsSnap] = await Promise.all([
           db.collection('exams').where('grade', '==', grade).get(),
@@ -419,15 +466,11 @@
               const d = doc.data();
               return `<div class="q-box"><strong>${escapeHtml(d.title)}</strong><div style="color:var(--muted);font-size:0.85rem;margin:4px 0 10px;">عدد الأسئلة: ${(d.questions||[]).length} ${d.accessCode?'• يتطلب كود':''}</div><button onclick="startExam('${doc.id}')">ابدأ الامتحان</button></div>`;
             }).join('');
-        matsEl.innerHTML = matsSnap.empty
-          ? '<p style="color:var(--muted)">لا توجد ماتريال مضافة لهذا الصف حالياً.</p>'
-          : matsSnap.docs.map(doc => {
-              const d = doc.data();
-              return `<div class="q-box" style="display:flex;justify-content:space-between;align-items:center;gap:10px;"><strong>${escapeHtml(d.title)}</strong><a href="${escapeAttr(d.url)}" target="_blank" rel="noopener" style="color:var(--accent);font-weight:700;">فتح الملف</a></div>`;
-            }).join('');
+        studentMaterials = matsSnap.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+        renderStudentMaterials();
       } catch {
         examsEl.innerHTML = '<p style="color:var(--err)">تعذر تحميل البيانات من قاعدة البيانات.</p>';
-        matsEl.innerHTML = '';
+        document.getElementById('student-materials').innerHTML = '';
       }
     }
 
@@ -453,10 +496,7 @@
       if (!currentExam || !approvedStudent) return;
       let autoScore = 0, mcqTotal = 0, hasEssay = false;
       const answers = (currentExam.questions || []).map((q, idx) => {
-        if (q.type === 'essay') {
-          hasEssay = true;
-          return { index: idx, type: 'essay', text: q.text, answer: (document.getElementById(`ans-${idx}`)?.value || '').trim() };
-        }
+        if (q.type === 'essay') { hasEssay = true; return { index: idx, type: 'essay', text: q.text, answer: (document.getElementById(`ans-${idx}`)?.value || '').trim() }; }
         mcqTotal += 1;
         const checked = document.querySelector(`input[name="q-${idx}"]:checked`);
         const chosen = checked ? Number(checked.value) : null;
@@ -471,8 +511,7 @@
         createdAt: firebase.firestore.FieldValue.serverTimestamp()
       });
       document.getElementById('exam-runner').innerHTML = `<h3>تم تسليم الامتحان بنجاح</h3><p>درجة الاختياري: <strong>${autoScore} / ${mcqTotal}</strong></p>`;
-      currentExam = null;
-      toast('تم حفظ نتيجتك.');
+      currentExam = null; toast('تم حفظ نتيجتك.');
     }
 
     async function adminLogin() {
@@ -494,32 +533,16 @@
     async function loadStudentRequests() {
       const snap = await db.collection('student_requests').orderBy('createdAt', 'desc').get();
       const rows = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-      const pendingCount = rows.filter(r => r.status === 'pending').length;
-      document.getElementById('pending-count-badge').textContent = pendingCount;
+      document.getElementById('pending-count-badge').textContent = rows.filter(r => r.status === 'pending').length;
       document.getElementById('requests-tbody').innerHTML = rows.map(r => {
-        const badge = r.status === 'approved'
-          ? '<span class="badge ok">مقبول</span>'
-          : r.status === 'rejected'
-          ? '<span class="badge err">مرفوض</span>'
-          : '<span class="badge">قيد الانتظار</span>';
-        return `<tr>
-          <td>${escapeHtml(r.fullName)}</td>
-          <td class="ltr">${escapeHtml(r.phone)}</td>
-          <td>${escapeHtml(r.grade)}</td>
-          <td>${badge}</td>
-          <td style="display:flex; gap:6px; flex-wrap:wrap;">
-            <button class="ok" style="padding:5px 10px;" onclick="setRequestStatus('${r.id}','approved')">قبول</button>
-            <button class="secondary" style="padding:5px 10px;" onclick="setRequestStatus('${r.id}','rejected')">رفض</button>
-            <button class="danger" style="padding:5px 10px;" onclick="deleteDoc('student_requests','${r.id}')">حذف</button>
-          </td>
-        </tr>`;
+        const badge = r.status === 'approved' ? '<span class="badge ok">مقبول</span>' : r.status === 'rejected' ? '<span class="badge err">مرفوض</span>' : '<span class="badge">قيد الانتظار</span>';
+        return `<tr><td>${escapeHtml(r.fullName)}</td><td class="ltr">${escapeHtml(r.phone)}</td><td>${escapeHtml(r.grade)}</td><td>${badge}</td><td style="display:flex;gap:6px;flex-wrap:wrap;"><button class="ok" style="padding:5px 10px;" onclick="setRequestStatus('${r.id}','approved')">قبول</button><button class="secondary" style="padding:5px 10px;" onclick="setRequestStatus('${r.id}','rejected')">رفض</button><button class="danger" style="padding:5px 10px;" onclick="deleteDoc('student_requests','${r.id}')">حذف</button></td></tr>`;
       }).join('') || '<tr><td colspan="5" style="color:var(--muted)">لا توجد طلبات تسجيل بعد.</td></tr>';
     }
 
     async function setRequestStatus(id, status) {
       await db.collection('student_requests').doc(id).update({ status });
-      toast(status === 'approved' ? 'تم قبول الطالب.' : 'تم رفض الطلب.');
-      loadStudentRequests();
+      toast(status === 'approved' ? 'تم قبول الطالب.' : 'تم رفض الطلب.'); loadStudentRequests();
     }
 
     function addBuilderQuestion(type) { builderQuestions.push({ type, text: '', options: ['', '', '', ''], correctIndex: 0 }); renderBuilder(); }
@@ -532,29 +555,19 @@
     }
 
     function parseCsvRow(line) {
-      const cols = [];
-      let cur = '', inQ = false;
+      const cols = []; let cur = '', inQ = false;
       for (let i = 0; i < line.length; i++) {
         const ch = line[i];
-        if (ch === '"') {
-          if (inQ && line[i + 1] === '"') { cur += '"'; i++; }
-          else inQ = !inQ;
-        } else if (ch === ',' && !inQ) {
-          cols.push(cur.trim()); cur = '';
-        } else cur += ch;
+        if (ch === '"') { if (inQ && line[i + 1] === '"') { cur += '"'; i++; } else inQ = !inQ; }
+        else if (ch === ',' && !inQ) { cols.push(cur.trim()); cur = ''; } else cur += ch;
       }
-      cols.push(cur.trim());
-      return cols;
+      cols.push(cur.trim()); return cols;
     }
 
     function parsePdfExamQuestions(rawText) {
       const clean = String(rawText || '').replace(/\r/g, '\n').replace(/[ \t]+/g, ' ');
-      const chunks = clean
-        .split(/(?=(?:^|\n)\s*(?:Q?\d+[\).\-\:]|Question\s+\d+))/i)
-        .map(s => s.trim())
-        .filter(Boolean);
+      const chunks = clean.split(/(?=(?:^|\n)\s*(?:Q?\d+[\).\-\:]|Question\s+\d+))/i).map(s => s.trim()).filter(Boolean);
       const results = [];
-
       for (const chunk of chunks) {
         const optMatches = [...chunk.matchAll(/(?:^|\s)[\(\[]?([a-dA-D])[\)\].:\-]\s*([^\n]+?)(?=(?:\s+[\(\[]?[a-dA-D][\)\].:\-]\s*)|$)/g)];
         if (optMatches.length >= 2) {
@@ -563,19 +576,14 @@
           const opts = optMatches.slice(0, 4).map(m => m[2].trim());
           while (opts.length < 4) opts.push('');
           if (qText) results.push({ type: 'mcq', text: qText, options: opts, correctIndex: 0 });
-        } else if (chunk.length > 25) {
-          results.push({ type: 'essay', text: chunk.slice(0, 400), options: ['', '', '', ''], correctIndex: 0 });
-        }
+        } else if (chunk.length > 25) results.push({ type: 'essay', text: chunk.slice(0, 400), options: ['', '', '', ''], correctIndex: 0 });
       }
       return results;
     }
 
     async function importExamFile(input) {
-      const file = input.files && input.files[0];
-      if (!file) return;
-      const lower = file.name.toLowerCase();
-      let imported = [];
-
+      const file = input.files && input.files[0]; if (!file) return;
+      const lower = file.name.toLowerCase(); let imported = [];
       try {
         if (lower.endsWith('.pdf')) {
           const buf = await file.arrayBuffer();
@@ -584,95 +592,35 @@
           pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
           const pdf = await pdfjsLib.getDocument({ data: buf }).promise;
           let fullText = '';
-          for (let p = 1; p <= pdf.numPages; p++) {
-            const page = await pdf.getPage(p);
-            const content = await page.getTextContent();
-            fullText += content.items.map(item => item.str).join(' ') + '\n';
-          }
+          for (let p = 1; p <= pdf.numPages; p++) { const page = await pdf.getPage(p); const content = await page.getTextContent(); fullText += content.items.map(item => item.str).join(' ') + '\n'; }
           imported = parsePdfExamQuestions(fullText);
         } else {
           const text = await file.text();
           if (lower.endsWith('.json')) {
-            const data = JSON.parse(text);
-            const list = Array.isArray(data) ? data : (data.questions || []);
-            imported = list.map(q => ({
-              type: q.type === 'essay' ? 'essay' : 'mcq',
-              text: q.text || q.question || '',
-              options: Array.isArray(q.options) ? q.options.slice(0, 4) : ['', '', '', ''],
-              correctIndex: Math.max(0, Math.min(3, Number(q.correctIndex ?? q.answerIndex ?? 0)))
-            }));
+            const data = JSON.parse(text); const list = Array.isArray(data) ? data : (data.questions || []);
+            imported = list.map(q => ({ type: q.type === 'essay' ? 'essay' : 'mcq', text: q.text || q.question || '', options: Array.isArray(q.options) ? q.options.slice(0, 4) : ['', '', '', ''], correctIndex: Math.max(0, Math.min(3, Number(q.correctIndex ?? q.answerIndex ?? 0))) }));
           } else if (lower.endsWith('.csv')) {
             const lines = text.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
             const start = lines[0] && lines[0].toLowerCase().startsWith('type,') ? 1 : 0;
-            for (let i = start; i < lines.length; i++) {
-              const c = parseCsvRow(lines[i]);
-              imported.push({
-                type: (c[0] || 'mcq').toLowerCase() === 'essay' ? 'essay' : 'mcq',
-                text: c[1] || '',
-                options: [c[2] || '', c[3] || '', c[4] || '', c[5] || ''],
-                correctIndex: Math.max(0, Math.min(3, Number(c[6] || 0)))
-              });
-            }
+            for (let i = start; i < lines.length; i++) { const c = parseCsvRow(lines[i]); imported.push({ type: (c[0] || 'mcq').toLowerCase() === 'essay' ? 'essay' : 'mcq', text: c[1] || '', options: [c[2] || '', c[3] || '', c[4] || '', c[5] || ''], correctIndex: Math.max(0, Math.min(3, Number(c[6] || 0))) }); }
           } else {
             const stripTags = s => String(s || '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
-            ['sec1Data', 'sec2Data', 'sec3aData'].forEach(arrName => {
-              const match = text.match(new RegExp(`const\\s+${arrName}\\s*=\\s*\\[([\\s\\S]*?)\\n\\s*\\];`));
-              if (!match) return;
-              const itemRe = /\{[\s\S]*?opts:\s*\[([\s\S]*?)\][\s\S]*?ans:\s*(\d+)[\s\S]*?\}/g;
-              let m;
-              while ((m = itemRe.exec(match[1])) !== null) {
-                const qMatch = m[0].match(/q:\s*(['"`])([\s\S]*?)\1/);
-                const qText = qMatch ? stripTags(qMatch[2]) : 'Choose the correct sentence:';
-                const opts = [];
-                const optRe = /(['"`])([\s\S]*?)\1/g;
-                let om;
-                while ((om = optRe.exec(m[1])) !== null && opts.length < 4) opts.push(stripTags(om[2]));
-                while (opts.length < 4) opts.push('');
-                imported.push({ type: 'mcq', text: qText, options: opts, correctIndex: Math.max(0, Math.min(3, Number(m[2] || 0))) });
+            const doc = new DOMParser().parseFromString(text, 'text/html');
+            doc.querySelectorAll('.question, .q-box, .quiz-question, fieldset, article').forEach(block => {
+              const labels = Array.from(block.querySelectorAll('label')).map(l => stripTags(l.textContent)).filter(Boolean);
+              const heading = block.querySelector('h1, h2, h3, h4, strong, .q-text, legend');
+              const qText = heading ? stripTags(heading.textContent) : '';
+              if (labels.length >= 2 && qText) {
+                const opts = labels.slice(0, 4); while (opts.length < 4) opts.push('');
+                imported.push({ type: 'mcq', text: qText, options: opts, correctIndex: 0 });
               }
             });
-
-            const doc = new DOMParser().parseFromString(text, 'text/html');
-            doc.querySelectorAll('.q-block').forEach(block => {
-              if (!block.querySelector('textarea')) return;
-              const titleEl = block.querySelector('.q-title');
-              const qText = titleEl ? stripTags(titleEl.textContent) : '';
-              if (qText) imported.push({ type: 'essay', text: qText, options: ['', '', '', ''], correctIndex: 0 });
-            });
-            const essayPrompt = doc.querySelector('#essayInput')?.closest('.section-body')?.querySelector('.callout');
-            if (essayPrompt) imported.push({ type: 'essay', text: 'Essay: ' + stripTags(essayPrompt.textContent), options: ['', '', '', ''], correctIndex: 0 });
-
-            if (!imported.length) {
-              const blocks = doc.querySelectorAll('.question, .q-box, .quiz-question, fieldset, article');
-              const candidates = blocks.length
-                ? Array.from(blocks)
-                : Array.from(doc.querySelectorAll('p, div')).filter(el => el.querySelector('input[type="radio"], label'));
-              candidates.forEach(block => {
-                const labels = Array.from(block.querySelectorAll('label')).map(l => stripTags(l.textContent)).filter(Boolean);
-                const heading = block.querySelector('h1, h2, h3, h4, strong, .q-text, legend');
-                const qText = heading ? stripTags(heading.textContent) : '';
-                if (labels.length >= 2 && qText) {
-                  const opts = labels.slice(0, 4);
-                  while (opts.length < 4) opts.push('');
-                  const radios = Array.from(block.querySelectorAll('input[type="radio"]'));
-                  const checkedIdx = radios.findIndex(r => r.checked || r.dataset.correct === 'true');
-                  imported.push({ type: 'mcq', text: qText, options: opts, correctIndex: checkedIdx >= 0 ? checkedIdx : 0 });
-                }
-              });
-            }
           }
         }
-
         imported = imported.filter(q => q.text.trim());
         if (!imported.length) return toast('لم أجد أسئلة واضحة في الملف.');
-        builderQuestions = imported;
-        renderBuilder();
-        toast('تم استيراد ' + imported.length + ' سؤال. راجعهم ثم احفظ.');
-      } catch {
-        toast('تعذر قراءة الملف.');
-      } finally {
-        input.value = '';
-      }
+        builderQuestions = imported; renderBuilder(); toast('تم استيراد ' + imported.length + ' سؤال.');
+      } catch { toast('تعذر قراءة الملف.'); } finally { input.value = ''; }
     }
 
     async function saveExam() {
@@ -688,10 +636,11 @@
     async function saveMaterial() {
       const title = document.getElementById('mat-title').value.trim();
       const grade = document.getElementById('mat-grade').value;
+      const unit = normalizeUnit(document.getElementById('mat-unit').value);
       const url = document.getElementById('mat-url').value.trim();
       if (!title || !url) return toast('أدخل العنوان والرابط.');
-      await db.collection('materials').add({ title, grade, url, createdAt: firebase.firestore.FieldValue.serverTimestamp() });
-      document.getElementById('mat-title').value = ''; document.getElementById('mat-url').value = ''; toast('تم حفظ الماتريال.');
+      await db.collection('materials').add({ title, grade, unit, url, createdAt: firebase.firestore.FieldValue.serverTimestamp() });
+      document.getElementById('mat-title').value = ''; document.getElementById('mat-url').value = ''; toast('تم حفظ الماتريال داخل ' + unit);
     }
 
     async function loadResults() {
@@ -719,30 +668,32 @@
       const [eSnap, mSnap] = await Promise.all([db.collection('exams').get(), db.collection('materials').get()]);
       cachedMaterials = mSnap.docs.map(d => ({ id: d.id, ...d.data() }));
       document.getElementById('manage-exams').innerHTML = eSnap.docs.map(d => `<div class="q-box" style="display:flex;justify-content:space-between;align-items:center;gap:8px;"><span>${escapeHtml(d.data().title)} (${escapeHtml(d.data().grade)})</span><button class="danger" onclick="deleteDoc('exams','${d.id}')">حذف</button></div>`).join('') || '<p style="color:var(--muted)">لا يوجد</p>';
-      document.getElementById('manage-materials').innerHTML = cachedMaterials.map(d => `
-        <div class="q-box" style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
-          <div>
-            <strong>${escapeHtml(d.title)}</strong>
-            <div style="color:var(--muted);font-size:0.84rem;">${escapeHtml(d.grade)}</div>
-          </div>
-          <div style="display:flex;gap:6px;">
-            <button class="secondary" onclick="openEditMaterial('${d.id}')">تعديل</button>
-            <button class="danger" onclick="deleteDoc('materials','${d.id}')">حذف</button>
-          </div>
+
+      const groups = groupByUnit(cachedMaterials);
+      document.getElementById('manage-materials').innerHTML = groups.length ? groups.map(([unit, files]) => `
+        <div class="unit-card">
+          <div class="unit-header"><span class="badge">${escapeHtml(unit)}</span><span style="color:var(--muted);font-size:0.82rem;">${files.length} ملف</span></div>
+          ${files.map(d => `
+            <div class="file-row" style="flex-wrap:wrap;">
+              <div><strong>${escapeHtml(d.title)}</strong><div style="color:var(--muted);font-size:0.82rem;">${escapeHtml(d.grade)}</div></div>
+              <div style="display:flex;gap:6px;">
+                <button class="secondary" onclick="openEditMaterial('${d.id}')">تعديل</button>
+                <button class="danger" onclick="deleteDoc('materials','${d.id}')">حذف</button>
+              </div>
+            </div>
+          `).join('')}
         </div>
-      `).join('') || '<p style="color:var(--muted)">لا يوجد</p>';
+      `).join('') : '<p style="color:var(--muted)">لا يوجد</p>';
     }
 
     function openEditMaterial(id) {
-      const item = cachedMaterials.find(m => m.id === id);
-      if (!item) return;
+      const item = cachedMaterials.find(m => m.id === id); if (!item) return;
       document.getElementById('edit-mat-id').value = item.id;
       document.getElementById('edit-mat-title').value = item.title || '';
       document.getElementById('edit-mat-grade').value = item.grade || GRADES[0];
+      document.getElementById('edit-mat-unit').value = normalizeUnit(item.unit);
       document.getElementById('edit-mat-url').value = item.url || '';
-      const box = document.getElementById('edit-material-box');
-      box.classList.remove('hidden');
-      box.scrollIntoView({ behavior: 'smooth' });
+      const box = document.getElementById('edit-material-box'); box.classList.remove('hidden'); box.scrollIntoView({ behavior: 'smooth' });
     }
 
     function cancelEditMaterial() {
@@ -754,20 +705,17 @@
       const id = document.getElementById('edit-mat-id').value;
       const title = document.getElementById('edit-mat-title').value.trim();
       const grade = document.getElementById('edit-mat-grade').value;
+      const unit = normalizeUnit(document.getElementById('edit-mat-unit').value);
       const url = document.getElementById('edit-mat-url').value.trim();
       if (!id || !title || !url) return toast('أدخل المسمى والرابط بشكل صحيح.');
-      await db.collection('materials').doc(id).update({ title, grade, url });
-      cancelEditMaterial();
-      toast('تم تعديل الماتريال بنجاح.');
-      loadManageLists();
-      loadStudentContent();
+      await db.collection('materials').doc(id).update({ title, grade, unit, url });
+      cancelEditMaterial(); toast('تم تعديل الماتريال بنجاح.');
+      loadManageLists(); loadStudentContent();
     }
 
     async function deleteDoc(col, id) {
-      await db.collection(col).doc(id).delete();
-      toast('تم الحذف.');
-      if (col === 'student_requests') loadStudentRequests();
-      else loadManageLists();
+      await db.collection(col).doc(id).delete(); toast('تم الحذف.');
+      if (col === 'student_requests') loadStudentRequests(); else loadManageLists();
     }
 
     function exportResultsCSV() {
@@ -781,8 +729,7 @@
     function escapeAttr(s) { return escapeHtml(s); }
 
     applyTeacherVisibility(null);
-    if (isTeacherMode()) switchView('admin');
-    else initStudentGate();
+    if (isTeacherMode()) switchView('admin'); else initStudentGate();
   </script>
 </body>
 </html>
