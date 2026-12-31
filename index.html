@@ -3,85 +3,172 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>The Marshall | Dr. Ahmed Esmael</title>
+  <title>The Marshall | Mr. Ahmed Esmael</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800;900&display=swap" rel="stylesheet">
   <style>
     :root {
-      --bg: #f8fafc; --card: #ffffff; --card-2: #f1f5f9; --text: #0f172a;
-      --muted: #475569; --accent: #d97706; --novel: #1d4ed8; --ok: #059669; --err: #dc2626;
+      --bg: #f4f7fb;
+      --card: #ffffff;
+      --card-2: #f8fafc;
+      --ink: #0f172a;
+      --muted: #475569;
+      --navy: #0f294a;
+      --royal: #1d4ed8;
+      --gold: #d97706;
+      --gold-soft: #fef3c7;
+      --emerald: #059669;
+      --rose: #dc2626;
       --border: #e2e8f0;
+      --shadow: 0 12px 32px rgba(15, 41, 74, 0.08);
     }
     * { box-sizing: border-box; }
     body {
-      margin: 0; font-family: 'Tajawal', sans-serif;
-      background: linear-gradient(180deg, #ffffff 0%, var(--bg) 100%);
-      color: var(--text); min-height: 100vh;
+      margin: 0;
+      font-family: 'Tajawal', sans-serif;
+      color: var(--ink);
+      min-height: 100vh;
+      background:
+        radial-gradient(circle at 10% 0%, rgba(217, 119, 6, 0.14), transparent 36%),
+        radial-gradient(circle at 92% 8%, rgba(29, 78, 216, 0.14), transparent 38%),
+        linear-gradient(180deg, #eef3fa 0%, var(--bg) 55%, #f8fafc 100%);
     }
-    .container { max-width: 1120px; margin: 0 auto; padding: 20px; }
+    .container { max-width: 1160px; margin: 0 auto; padding: 22px; }
+
     header {
-      display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between;
-      background: var(--card); border: 1px solid var(--border); border-radius: 16px;
-      padding: 16px 20px; margin-bottom: 20px; box-shadow: 0 4px 16px rgba(15, 23, 42, 0.04);
+      display: flex; flex-wrap: wrap; gap: 14px; align-items: center; justify-content: space-between;
+      background: linear-gradient(135deg, var(--navy) 0%, #163b69 60%, #1e40af 100%);
+      color: #ffffff; border-radius: 22px; padding: 18px 24px; margin-bottom: 22px;
+      box-shadow: 0 16px 36px rgba(15, 41, 74, 0.22); position: relative; overflow: hidden;
     }
-    .brand h1 { margin: 0; font-size: 1.5rem; color: var(--accent); }
-    .brand p { margin: 2px 0 0; color: var(--muted); font-size: 0.95rem; }
-    .nav, .tabs { display: flex; gap: 8px; flex-wrap: wrap; }
-    .tabs { margin-bottom: 14px; }
+    header::after {
+      content: ""; position: absolute; left: -60px; top: -60px; width: 200px; height: 200px;
+      background: radial-gradient(circle, rgba(245, 158, 11, 0.28), transparent 70%); pointer-events: none;
+    }
+    .brand { display: flex; align-items: center; gap: 14px; z-index: 1; }
+    .logo-slot {
+      width: 68px; height: 68px; border-radius: 18px;
+      background: #ffffff;
+      display: grid; place-items: center; font-weight: 900; font-size: 1.65rem; color: #0f172a;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.25); border: 2px solid #fbbf24;
+      overflow: hidden; flex-shrink: 0;
+    }
+    .logo-slot img { width: 100%; height: 100%; object-fit: contain; padding: 3px; background: #ffffff; }
+    .brand h1 { margin: 0; font-size: 1.65rem; font-weight: 900; letter-spacing: 0.3px; color: #fde68a; }
+    .brand p { margin: 2px 0 0; color: rgba(255, 255, 255, 0.88); font-size: 0.95rem; }
+    .nav, .tabs { display: flex; gap: 8px; flex-wrap: wrap; z-index: 1; }
+    .tabs { margin-bottom: 16px; }
+
+    .hero {
+      background: linear-gradient(120deg, #ffffff 0%, #fffbeb 52%, #eff6ff 100%);
+      border: 1px solid #dbeafe; border-radius: 22px; padding: 24px; margin-bottom: 20px;
+      box-shadow: var(--shadow); display: flex; flex-wrap: wrap; gap: 18px;
+      align-items: center; justify-content: space-between;
+    }
+    .hero-tag {
+      display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px;
+      border-radius: 999px; background: var(--gold-soft); color: #92400e;
+      font-weight: 800; font-size: 0.82rem; margin-bottom: 8px;
+    }
+    .hero h2 { margin: 0 0 6px; font-size: 1.45rem; color: var(--navy); font-weight: 900; }
+    .hero p { margin: 0; color: var(--muted); font-size: 0.98rem; max-width: 640px; }
+    .stats-strip { display: grid; grid-template-columns: repeat(3, minmax(110px, 1fr)); gap: 10px; }
+    .stat-box {
+      background: #ffffff; border: 1px solid var(--border); border-radius: 16px;
+      padding: 12px 14px; text-align: center; box-shadow: 0 6px 16px rgba(15, 41, 74, 0.05);
+    }
+    .stat-num { font-size: 1.35rem; font-weight: 900; color: var(--royal); }
+    .stat-box:first-child .stat-num { color: var(--emerald); }
+    .stat-box:last-child .stat-num { color: var(--gold); }
+    .stat-lbl { font-size: 0.78rem; color: var(--muted); font-weight: 700; }
+
     button, select, input, textarea {
-      font-family: 'Tajawal', sans-serif; border-radius: 10px;
-      border: 1px solid var(--border); padding: 10px 14px; font-size: 0.95rem;
+      font-family: 'Tajawal', sans-serif; border-radius: 12px;
+      border: 1px solid var(--border); padding: 11px 14px; font-size: 0.95rem;
+      transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
     }
-    input, select, textarea { background: var(--card-2); color: var(--text); width: 100%; }
+    input, select, textarea { background: var(--card-2); color: var(--ink); width: 100%; }
     input:focus, select:focus, textarea:focus {
-      outline: 2px solid rgba(217, 119, 6, 0.25); border-color: var(--accent); background: #fff;
+      outline: 3px solid rgba(29, 78, 216, 0.16); border-color: var(--royal); background: #fff;
     }
     textarea { min-height: 85px; resize: vertical; }
-    button { background: var(--accent); color: #ffffff; font-weight: 700; cursor: pointer; border: none; }
-    button.secondary { background: #ffffff; color: var(--text); border: 1px solid var(--border); }
-    button.danger { background: var(--err); color: #fff; }
-    button.ok { background: var(--ok); color: #ffffff; }
-    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 16px; }
+    button {
+      background: linear-gradient(135deg, #f59e0b, #d97706); color: #ffffff;
+      font-weight: 800; cursor: pointer; border: none; box-shadow: 0 6px 16px rgba(217, 119, 6, 0.25);
+    }
+    button:hover { transform: translateY(-1px); }
+    button.secondary { background: #ffffff; color: var(--navy); border: 1px solid #cbd5e1; box-shadow: none; }
+    button.danger { background: linear-gradient(135deg, #ef4444, #b91c1c); color: #fff; box-shadow: 0 6px 14px rgba(220, 38, 38, 0.22); }
+    button.ok { background: linear-gradient(135deg, #10b981, #047857); color: #ffffff; box-shadow: 0 6px 16px rgba(5, 150, 105, 0.25); }
+
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(310px, 1fr)); gap: 18px; }
     .card {
-      background: var(--card); border: 1px solid var(--border); border-radius: 16px;
-      padding: 18px; margin-bottom: 16px; box-shadow: 0 4px 16px rgba(15, 23, 42, 0.04);
+      background: var(--card); border: 1px solid var(--border); border-radius: 20px;
+      padding: 20px; margin-bottom: 18px; box-shadow: var(--shadow);
+      animation: fadeUp 0.35s ease both;
     }
-    .row { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin-bottom: 12px; }
-    label { display: block; font-size: 0.88rem; color: var(--muted); margin-bottom: 6px; font-weight: 500; }
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .row { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; margin-bottom: 12px; }
+    label { display: block; font-size: 0.88rem; color: var(--muted); margin-bottom: 6px; font-weight: 700; }
     .ltr { direction: ltr; text-align: left; }
+
     .badge {
-      display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: 0.8rem;
-      background: rgba(217, 119, 6, 0.12); color: #b45309; font-weight: 700;
+      display: inline-block; padding: 4px 11px; border-radius: 999px; font-size: 0.8rem;
+      background: rgba(217, 119, 6, 0.14); color: #b45309; font-weight: 800;
     }
-    .badge.novel { background: rgba(29, 78, 216, 0.12); color: var(--novel); }
-    .badge.ok { background: rgba(5, 150, 105, 0.14); color: #047857; }
-    .badge.err { background: rgba(220, 38, 38, 0.14); color: #b91c1c; }
+    .badge.novel { background: rgba(29, 78, 216, 0.14); color: var(--royal); }
+    .badge.ok { background: rgba(5, 150, 105, 0.15); color: #047857; }
+    .badge.err { background: rgba(220, 38, 38, 0.15); color: #b91c1c; }
     .hidden { display: none !important; }
-    .q-box { background: var(--card-2); border: 1px solid var(--border); border-radius: 12px; padding: 14px; margin-bottom: 12px; }
+
+    .q-box {
+      background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
+      border: 1px solid var(--border); border-radius: 14px; padding: 14px; margin-bottom: 12px;
+    }
     .section-heading {
-      margin: 14px 0 8px; padding-bottom: 6px; border-bottom: 2px solid var(--border);
-      font-size: 1rem; color: var(--text); display: flex; justify-content: space-between; align-items: center;
+      margin: 16px 0 10px; padding: 8px 12px; border-radius: 12px;
+      background: linear-gradient(90deg, #eff6ff 0%, #fffbeb 100%);
+      border-right: 4px solid var(--royal); font-size: 1rem; font-weight: 800; color: var(--navy);
+      display: flex; justify-content: space-between; align-items: center;
     }
     .unit-card {
-      background: #ffffff; border: 1px solid var(--border); border-right: 4px solid var(--accent);
-      border-radius: 12px; padding: 12px 14px; margin-bottom: 10px;
+      background: #ffffff; border: 1px solid #e2e8f0; border-right: 5px solid var(--gold);
+      border-radius: 16px; padding: 14px 16px; margin-bottom: 12px;
+      box-shadow: 0 6px 18px rgba(15, 41, 74, 0.04);
     }
-    .unit-card.novel-card { border-right-color: var(--novel); }
-    .unit-header { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; }
+    .unit-card.novel-card { border-right-color: var(--royal); }
+    .unit-header { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 10px; }
     .file-row {
       display: flex; justify-content: space-between; align-items: center; gap: 10px;
-      background: var(--card-2); border: 1px solid var(--border); border-radius: 9px;
-      padding: 8px 12px; margin-bottom: 6px;
+      background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 11px;
+      padding: 10px 13px; margin-bottom: 7px; transition: background 0.15s ease;
     }
-    .opt { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 8px; cursor: pointer; }
+    .file-row:hover { background: #eff6ff; }
+    .file-link {
+      text-decoration: none; padding: 5px 12px; border-radius: 9px; font-weight: 800;
+      font-size: 0.85rem; background: #fffbeb; color: #b45309; border: 1px solid #fde68a;
+      white-space: nowrap;
+    }
+    .novel-card .file-link { background: #eff6ff; color: var(--royal); border-color: #bfdbfe; }
+
+    .opt { display: flex; align-items: center; gap: 10px; padding: 9px 12px; border-radius: 10px; cursor: pointer; }
+    .opt:hover { background: #eef2ff; }
     .opt input { width: auto; }
     table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
-    th, td { border-bottom: 1px solid var(--border); padding: 10px 8px; text-align: right; }
-    th { color: #b45309; background: var(--card-2); }
+    th, td { border-bottom: 1px solid var(--border); padding: 11px 9px; text-align: right; }
+    th { color: var(--navy); background: #f1f5f9; font-weight: 800; }
     .toast {
-      position: fixed; bottom: 20px; left: 20px; background: #0f172a; color: #ffffff;
-      border: 1px solid var(--accent); padding: 12px 18px; border-radius: 12px; z-index: 999;
+      position: fixed; bottom: 20px; left: 20px;
+      background: linear-gradient(135deg, var(--navy), #1e3a8a); color: #ffffff;
+      border: 1px solid #fbbf24; padding: 13px 20px; border-radius: 14px; z-index: 999;
+      box-shadow: 0 12px 28px rgba(15, 23, 42, 0.28); font-weight: 700;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .card, button, .file-row { animation: none; transition: none; }
     }
   </style>
 </head>
@@ -89,8 +176,13 @@
   <div class="container">
     <header>
       <div class="brand">
-        <h1>The Marshall</h1>
-        <p>Dr. Ahmed Esmael — منصة الامتحانات والماتريال</p>
+        <div class="logo-slot" id="brand-logo">
+          <img src="./logo.jpg" alt="The Marshall Logo" onerror="this.style.display='none'; this.parentElement.textContent='M';" />
+        </div>
+        <div>
+          <h1>The Marshall</h1>
+          <p>Mr. Ahmed Esmael — بوابة اللغة الإنجليزية والامتحانات</p>
+        </div>
       </div>
       <div class="nav">
         <button id="btn-student-view" class="secondary hidden" onclick="switchView('student')">بوابة الطالب</button>
@@ -99,9 +191,25 @@
     </header>
 
     <section id="view-student">
-      <div id="student-gate" class="card" style="max-width:640px; margin:0 auto 16px;">
-        <h3 style="margin-top:0;">تسجيل دخول الطالب وطلب الموافقة</h3>
-        <p style="color:var(--muted); margin-top:0;">الدخول للماتريال والامتحانات متاح فقط للطلاب المقبولين من المدرس.</p>
+      <div class="hero">
+        <div>
+          <div class="hero-tag">✦ English Excellence Platform</div>
+          <h2>أهلاً بك في منصة The Marshall</h2>
+          <p>كل الوحدات (Units 1–10)، فصول القصة (The Novel Chapters 1–10)، والامتحانات التفاعلية في مكان واحد منظم ومعتمد.</p>
+        </div>
+        <div class="stats-strip">
+          <div class="stat-box"><div class="stat-num" id="stat-exams">0</div><div class="stat-lbl">امتحانات</div></div>
+          <div class="stat-box"><div class="stat-num" id="stat-units">0</div><div class="stat-lbl">ملفات Units</div></div>
+          <div class="stat-box"><div class="stat-num" id="stat-novel">0</div><div class="stat-lbl">ملفات Novel</div></div>
+        </div>
+      </div>
+
+      <div id="student-gate" class="card" style="max-width:720px; margin:0 auto 18px;">
+        <div style="display:flex; align-items:center; gap:10px; margin-bottom:6px;">
+          <span class="badge ok">بوابة الاعتماد</span>
+          <h3 style="margin:0; color:var(--navy);">تسجيل دخول الطالب وطلب الموافقة</h3>
+        </div>
+        <p style="color:var(--muted); margin-top:0;">الدخول للماتريال والامتحانات متاح فقط للطلاب المقبولين من مستر أحمد.</p>
         <div class="row">
           <div>
             <label>الاسم الثلاثي</label>
@@ -124,20 +232,23 @@
       </div>
 
       <div id="student-content-wrap" class="hidden">
-        <div class="card" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+        <div class="card" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; background:linear-gradient(90deg,#ecfdf5 0%,#ffffff 100%);">
           <div>
             <span class="badge ok">حساب مقبول</span>
-            <strong id="active-student-label" style="margin-right:8px;"></strong>
+            <strong id="active-student-label" style="margin-right:8px; color:var(--navy);"></strong>
           </div>
           <button class="secondary" onclick="logoutStudent()">تغيير الطالب / خروج</button>
         </div>
 
         <div class="grid">
-          <div class="card"><h3>الامتحانات المتاحة</h3><div id="student-exams">جاري التحميل...</div></div>
           <div class="card">
-            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:10px;">
-              <h3 style="margin:0;">الماتريال والملخصات</h3>
-              <select id="student-unit-filter" style="max-width:230px;" onchange="renderStudentMaterials()">
+            <h3 style="margin-top:0; color:var(--navy);">الامتحانات المتاحة</h3>
+            <div id="student-exams">جاري التحميل...</div>
+          </div>
+          <div class="card">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:12px;">
+              <h3 style="margin:0; color:var(--navy);">الماتريال والملخصات</h3>
+              <select id="student-unit-filter" style="max-width:240px;" onchange="renderStudentMaterials()">
                 <option value="ALL">الكل (Units + Novel)</option>
                 <option value="UNITS_ONLY">Units فقط (1 - 10)</option>
                 <option value="NOVEL_ONLY">The Novel فقط (Ch 1 - 10)</option>
@@ -331,10 +442,7 @@
         target.get(unit).push({ ...item, unit });
       });
       const sortEntries = entries => entries.sort((a, b) => unitNumber(a[0]) - unitNumber(b[0]) || String(a[0]).localeCompare(String(b[0])));
-      return {
-        units: sortEntries([...unitMap.entries()]),
-        novel: sortEntries([...novelMap.entries()])
-      };
+      return { units: sortEntries([...unitMap.entries()]), novel: sortEntries([...novelMap.entries()]) };
     }
 
     function isTeacherMode() {
@@ -374,7 +482,7 @@
     function setGateMessage(html, type = '') {
       const box = document.getElementById('gate-status');
       box.classList.remove('hidden'); box.innerHTML = html;
-      box.style.borderColor = type === 'ok' ? 'var(--ok)' : type === 'err' ? 'var(--err)' : 'var(--border)';
+      box.style.borderColor = type === 'ok' ? 'var(--emerald)' : type === 'err' ? 'var(--rose)' : 'var(--border)';
     }
 
     function setApprovedStudentUI(student) {
@@ -392,6 +500,9 @@
       document.getElementById('student-content-wrap').classList.add('hidden');
       document.getElementById('exam-runner').classList.add('hidden');
       document.getElementById('student-gate').classList.remove('hidden');
+      document.getElementById('stat-exams').textContent = '0';
+      document.getElementById('stat-units').textContent = '0';
+      document.getElementById('stat-novel').textContent = '0';
       setGateMessage('تم تسجيل الخروج. أدخل بياناتك للتحقق أو إرسال طلب جديد.');
     }
 
@@ -446,12 +557,12 @@
         <div class="unit-card ${isNovel ? 'novel-card' : ''}">
           <div class="unit-header">
             <span class="badge ${isNovel ? 'novel' : ''}">${escapeHtml(unit)}</span>
-            <span style="color:var(--muted); font-size:0.82rem;">${files.length} ملف</span>
+            <span style="color:var(--muted); font-size:0.82rem; font-weight:700;">${files.length} ملف</span>
           </div>
           ${files.map(d => `
             <div class="file-row">
               <strong>${escapeHtml(d.title)}</strong>
-              <a href="${escapeAttr(d.url)}" target="_blank" rel="noopener" style="color:${isNovel ? 'var(--novel)' : 'var(--accent)'}; font-weight:700; white-space:nowrap;">فتح الملف</a>
+              <a class="file-link" href="${escapeAttr(d.url)}" target="_blank" rel="noopener">فتح الملف ↗</a>
             </div>
           `).join('')}
         </div>
@@ -463,6 +574,11 @@
       const filterSel = document.getElementById('student-unit-filter');
       const { units, novel } = groupItems(studentMaterials);
       const currentFilter = filterSel.value || 'ALL';
+
+      const unitsCount = units.reduce((s, [, f]) => s + f.length, 0);
+      const novelCount = novel.reduce((s, [, f]) => s + f.length, 0);
+      document.getElementById('stat-units').textContent = unitsCount;
+      document.getElementById('stat-novel').textContent = novelCount;
 
       const specificOpts = [
         ...units.map(([u]) => `<option value="EXACT:${escapeAttr(u)}">${escapeHtml(u)}</option>`),
@@ -505,16 +621,17 @@
           db.collection('exams').where('grade', '==', grade).get(),
           db.collection('materials').where('grade', '==', grade).get()
         ]);
+        document.getElementById('stat-exams').textContent = examsSnap.size;
         examsEl.innerHTML = examsSnap.empty
           ? '<p style="color:var(--muted)">لا توجد امتحانات متاحة لهذا الصف حالياً.</p>'
           : examsSnap.docs.map(doc => {
               const d = doc.data();
-              return `<div class="q-box"><strong>${escapeHtml(d.title)}</strong><div style="color:var(--muted);font-size:0.85rem;margin:4px 0 10px;">عدد الأسئلة: ${(d.questions||[]).length} ${d.accessCode?'• يتطلب كود':''}</div><button onclick="startExam('${doc.id}')">ابدأ الامتحان</button></div>`;
+              return `<div class="q-box"><strong>${escapeHtml(d.title)}</strong><div style="color:var(--muted);font-size:0.85rem;margin:4px 0 10px;">عدد الأسئلة: ${(d.questions||[]).length} ${d.accessCode?'• يتطلب كود':''}</div><button class="ok" onclick="startExam('${doc.id}')">ابدأ الامتحان</button></div>`;
             }).join('');
         studentMaterials = matsSnap.docs.map(doc => ({ id: doc.id, ...doc.data() }));
         renderStudentMaterials();
       } catch {
-        examsEl.innerHTML = '<p style="color:var(--err)">تعذر تحميل البيانات من قاعدة البيانات.</p>';
+        examsEl.innerHTML = '<p style="color:var(--rose)">تعذر تحميل البيانات من قاعدة البيانات.</p>';
         document.getElementById('student-materials').innerHTML = '';
       }
     }
@@ -560,7 +677,7 @@
     }
 
     async function adminLogin() {
-      try { await auth.signInWithEmailAndPassword(document.getElementById('admin-email').value.trim(), document.getElementById('admin-pass').value); toast('مرحباً د. أحمد'); }
+      try { await auth.signInWithEmailAndPassword(document.getElementById('admin-email').value.trim(), document.getElementById('admin-pass').value); toast('مرحباً مستر أحمد'); }
       catch { toast('بيانات الدخول غير صحيحة.'); }
     }
     function adminLogout() { auth.signOut(); }
@@ -698,7 +815,7 @@
       const r = cachedResults.find(x => x.id === id); if (!r) return;
       const box = document.getElementById('grading-box'); box.classList.remove('hidden');
       box.innerHTML = `<h4>${escapeHtml(r.studentName)} — ${escapeHtml(r.examTitle)}</h4>` + (r.answers||[]).map(a => a.type==='essay'
-        ? `<div class="q-box ltr"><strong>${escapeHtml(a.text)}</strong><div style="color:var(--accent);margin-top:4px;">${escapeHtml(a.answer||'—')}</div></div>`
+        ? `<div class="q-box ltr"><strong>${escapeHtml(a.text)}</strong><div style="color:var(--gold);margin-top:4px;">${escapeHtml(a.answer||'—')}</div></div>`
         : `<div class="q-box ltr">${escapeHtml(a.text)} — <strong>${a.correct?'صح':'خطأ'}</strong></div>`
       ).join('') + (r.hasEssay ? `<label>درجة المقالي</label><input id="essay-score-input" type="number" value="${r.essayScore||0}" style="max-width:180px;margin-bottom:10px;" />` : '') + `<button class="ok" onclick="saveGrade('${r.id}',${!!r.hasEssay})">حفظ الدرجة</button>`;
     }
